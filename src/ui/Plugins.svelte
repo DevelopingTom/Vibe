@@ -28,7 +28,7 @@
       {:else}
         <button
           class="num"
-          disabled={!canBuy(s, plugin.id)}
+          disabled={!canBuy(game.wallet, plugin.id)}
           aria-label="Buy {plugin.name} for ${price(plugin.id)}"
           onclick={(event) => buy(event, plugin.id)}>${price(plugin.id)}</button
         >

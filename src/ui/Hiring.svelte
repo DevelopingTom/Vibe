@@ -25,7 +25,7 @@
       </div>
       <button
         class="num"
-        disabled={!canHire(s)}
+        disabled={!canHire(game.wallet)}
         aria-label={full ? `No room for a ${agent.name} agent` : `Hire a ${agent.name} agent for $${price}`}
         onclick={(event) => hire(event, agent.id)}>{full ? 'Full' : `$${price}`}</button
       >

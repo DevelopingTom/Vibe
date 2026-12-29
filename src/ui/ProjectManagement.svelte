@@ -43,7 +43,7 @@
     {:else if isTechOpen(s, tech.id)}
       <button
         class="num"
-        disabled={!canResearch(s, tech.id)}
+        disabled={!canResearch(game.wallet, tech.id)}
         aria-label="Research {tech.name} for {formatPoints(tech.cost)}"
         onclick={(event) => research(event, tech.id)}
       >

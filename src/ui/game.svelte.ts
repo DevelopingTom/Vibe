@@ -18,6 +18,8 @@ const REPORT_MS = 15_000;
 /** A gap longer than this (closed tab, laptop asleep) counts as offline time. */
 const AWAY_SECONDS = 300;
 const MAX_LOGS = 60;
+/** Debug: enough to buy anything. */
+const PLENTY = new Decimal('1e1000000');
 
 export interface Log {
   id: number;
@@ -30,6 +32,12 @@ class Game {
   // Raw: the engine returns a fresh state each time and Decimal must not be proxied.
   state = $state.raw<GameState>(newGame());
   logs = $state.raw<Log[]>([]);
+  /** Debug: the player's purchases cost nothing. Never saved, so reloading turns it off. */
+  free = $state(false);
+  /** The state to check prices against. */
+  wallet = $derived<GameState>(
+    this.free ? { ...this.state, money: PLENTY, projectPoints: PLENTY } : this.state,
+  );
 
   #keyListeners = new Set<() => void>();
   #lastTick = Date.now();
@@ -73,9 +81,27 @@ class Game {
     return () => this.#keyListeners.delete(listener);
   }
 
+  /** Applies a purchase; when purchases are free, what it is paid with is left untouched. */
+  #pay(paidWith: 'money' | 'projectPoints', purchase: (s: GameState) => GameState): GameState {
+    if (!this.free) return purchase(this.state);
+    const rich = { ...this.state, [paidWith]: PLENTY };
+    const next = purchase(rich);
+    return next === rich ? this.state : { ...next, [paidWith]: this.state[paidWith] };
+  }
+
+  /** Debug. Points imply a shipped project: without one, there is nowhere to spend them. */
+  addPoints(points: number) {
+    this.state = {
+      ...this.state,
+      projectPoints: this.state.projectPoints.add(points),
+      prestiges: Math.max(1, this.state.prestiges),
+    };
+    this.save();
+  }
+
   /** Returns whether the purchase went through. */
   buy(id: PluginId): boolean {
-    const next = engine.buy(this.state, id);
+    const next = this.#pay('money', (s) => engine.buy(s, id));
     if (next === this.state) return false;
     this.state = next;
     this.log(`installed ${PLUGIN_BY_ID[id].name} v${next.plugins[id]}`, 'good');
@@ -85,7 +111,7 @@ class Game {
 
   /** Returns whether the agent was hired. */
   hire(role: AgentRole): boolean {
-    const next = engine.hire(this.state, role);
+    const next = this.#pay('money', (s) => engine.hire(s, role));
     if (next === this.state) return false;
     this.state = next;
     this.log(`hired ${AGENT_BY_ID[role].name} agent #${next.agents[role]}. No onboarding needed.`, 'good');
@@ -95,7 +121,7 @@ class Game {
 
   /** Returns whether the technology was bought. */
   research(id: TechId): boolean {
-    const next = engine.research(this.state, id);
+    const next = this.#pay('projectPoints', (s) => engine.research(s, id));
     if (next === this.state) return false;
     this.state = next;
     this.log(`researched ${TECH_BY_ID[id].name}`, 'good');

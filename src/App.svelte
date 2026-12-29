@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import Debug from './ui/Debug.svelte';
   import Feature from './ui/Feature.svelte';
   import Hiring from './ui/Hiring.svelte';
   import NewGame from './ui/NewGame.svelte';
@@ -10,6 +11,9 @@
   import { game } from './ui/game.svelte';
   import { onkeydown, onmousedown } from './ui/keyboard';
   import { VIEWS, type ViewDef } from './ui/views';
+
+  /** Shows the debug bar. Before the release: import.meta.env.DEV keeps it off the site. */
+  const DEBUG = true;
 
   let currentId = $state('editor');
   const available = $derived(VIEWS.filter((v) => v.isAvailable(game.state)));
@@ -27,7 +31,10 @@
 
 <svelte:window {onkeydown} {onmousedown} />
 
-<div class="app">
+<div class={['app', { debugged: DEBUG }]}>
+  {#if DEBUG}
+    <Debug />
+  {/if}
   <TopBar />
   <nav aria-label="Views">
     {#each available as view (view.id)}
@@ -74,6 +81,9 @@
     gap: 10px;
     height: 100vh;
     padding: 10px;
+  }
+  .debugged {
+    grid-template-rows: auto auto minmax(0, 1fr);
   }
   nav {
     display: flex;
@@ -142,7 +152,7 @@
   }
   @media (max-width: 1050px) {
     .app {
-      grid-template: auto auto auto auto / minmax(0, 1fr);
+      grid-template: none / minmax(0, 1fr);
       height: auto;
     }
     nav {
