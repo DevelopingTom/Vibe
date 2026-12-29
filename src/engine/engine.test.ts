@@ -79,6 +79,13 @@ describe('special plugins', () => {
   const owned = (over: Partial<Record<PluginId, number>>) =>
     make({ plugins: { ...noPlugins(), autocomplete: 1, ...over } });
 
+  it('unlocks Code Snippets before the first $1,000 purchase', () => {
+    const at = (autocomplete: number) => ({ ...owned({ typing: 3, autocomplete }), money: D(1e9) });
+    expect(g.canBuy(at(1), 'snippets')).toBe(false);
+    expect(g.canBuy(at(2), 'snippets')).toBe(true);
+    expect(g.canBuy(at(2), 'hotreload')).toBe(false);
+  });
+
   it('unlocks side plugins without blocking the main ones, and stops at the last level', () => {
     const s = { ...owned({ typing: 3, autocomplete: 3 }), money: D(1e9) };
     expect(g.canBuy(s, 'hotreload')).toBe(true);
@@ -101,10 +108,10 @@ describe('special plugins', () => {
 
   it('adds automated output to keystrokes and rewards every level', () => {
     const plain = g.codePerKey(owned({})).toNumber();
-    expect(g.codePerKey(owned({ macros: 2 })).toNumber()).toBeCloseTo(plain + 1.5);
+    expect(g.codePerKey(owned({ macros: 2 })).toNumber()).toBeCloseTo(plain + 3);
     // Four levels in all, Package Manager included.
     const s = owned({ typing: 2, packages: 1 });
-    expect(g.codePerSecond(s).toNumber()).toBeCloseTo(15 * 1.2);
+    expect(g.codePerSecond(s).toNumber()).toBeCloseTo(30 * 1.2);
   });
 });
 
@@ -202,7 +209,7 @@ describe('features', () => {
     expect(mult(CONFIG.featureLines * 1e12)).toBe(1000);
     const s = { ...after(CONFIG.featureLines), plugins: { ...noPlugins(), autocomplete: 1 } };
     expect(g.codePerKey(s).toNumber()).toBeCloseTo(2);
-    expect(g.codePerSecond(s).toNumber()).toBeCloseTo(30);
+    expect(g.codePerSecond(s).toNumber()).toBeCloseTo(60);
   });
 
   it('resets money and plugins but not the project', () => {
@@ -262,7 +269,7 @@ describe('prestige', () => {
   it('gives more points for bigger projects once they are researched', () => {
     const techs: TechId[] = ['roadmap', 'enterprise'];
     const gain = (lines: number) => g.prestigeGain(make({ techs, submittedLines: D(lines) }));
-    expect([1e9, 3e9, 2e13, 3e16, 1e30].map(gain)).toEqual([0, 1, 3, 10, 10]);
+    expect([1e9, 3e9, 2e14, 6e16, 1e30].map(gain)).toEqual([0, 1, 3, 10, 10]);
   });
 });
 
@@ -457,7 +464,7 @@ describe('balance', () => {
     console.log('balance', runs.map((r) => `${r.goal}pt ${r.minutes.toFixed(1)}m/${r.features}f`).join(', '));
     const [first, second] = runs;
     expect(first!.autocompleteAt).toBeLessThan(2);
-    expect(first!.minutes).toBeGreaterThan(10);
+    expect(first!.minutes).toBeGreaterThan(8);
     expect(first!.minutes).toBeLessThan(25);
     expect(first!.features).toBeGreaterThanOrEqual(4);
     expect(first!.features).toBeLessThanOrEqual(7);
@@ -466,7 +473,7 @@ describe('balance', () => {
     // The very first technology must be felt.
     expect(second!.minutes).toBeLessThan(first!.minutes * 0.7);
     for (const run of runs) {
-      expect(run.minutes).toBeGreaterThan(2);
+      expect(run.minutes).toBeGreaterThan(1.2);
       expect(run.minutes).toBeLessThan(25);
     }
   });

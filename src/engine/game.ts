@@ -340,9 +340,9 @@ export function pluginCost(id: PluginId, level: number): Decimal {
 }
 
 export function isUnlocked(s: GameState, id: PluginId): boolean {
-  const { unlockedBy, effect } = PLUGIN_BY_ID[id];
+  const { unlockedBy, unlockedAt = CONFIG.unlockLevel, effect } = PLUGIN_BY_ID[id];
   if (effect.kind === 'fewerBugs' && !hasBugs(s)) return false;
-  return !unlockedBy || s.plugins[unlockedBy] >= CONFIG.unlockLevel;
+  return !unlockedBy || s.plugins[unlockedBy] >= unlockedAt;
 }
 
 export function isMaxed(s: GameState, id: PluginId): boolean {

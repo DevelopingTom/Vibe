@@ -37,8 +37,9 @@ export interface PluginDef {
   icon: string;
   /** Price of level 1; every level then costs CONFIG.costGrowth times more. */
   baseCost: number;
-  /** This plugin must reach CONFIG.unlockLevel first. */
+  /** This plugin must reach `unlockedAt` first, or CONFIG.unlockLevel without it. */
   unlockedBy?: PluginId;
+  unlockedAt?: number;
   maxLevel?: number;
   effect: Effect;
 }
@@ -59,14 +60,14 @@ export const PLUGINS: readonly PluginDef[] = [
     icon: '⇥',
     baseCost: 10,
     unlockedBy: 'typing',
-    effect: { kind: 'passive', base: 15, perLevel: 2 },
+    effect: { kind: 'passive', base: 30, perLevel: 2 },
   },
   {
     id: 'hotreload',
     name: 'Hot Reload',
     description: 'Typing without a pause: up to +50% code per level',
     icon: '↻',
-    baseCost: 50,
+    baseCost: 100,
     unlockedBy: 'autocomplete',
     maxLevel: 4,
     effect: { kind: 'combo', perLevel: 0.5 },
@@ -76,8 +77,10 @@ export const PLUGINS: readonly PluginDef[] = [
     name: 'Code Snippets',
     description: '×1.5 all code output',
     icon: '{}',
-    baseCost: 100,
+    // Something to buy at $50 and $500, between Autocomplete at $100 and at $1,000.
+    baseCost: 50,
     unlockedBy: 'autocomplete',
+    unlockedAt: 2,
     effect: { kind: 'codeMult', perLevel: 1.5 },
   },
   {
