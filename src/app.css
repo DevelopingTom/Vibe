@@ -1,0 +1,70 @@
+:root {
+  color-scheme: dark;
+  --bg: #0b0f19;
+  --surface: #111726;
+  --raised: #1b2438;
+  --line: #273149;
+  --text: #e3e8f3;
+  --muted: #8d99b3;
+  --blue: #4d9bff;
+  --green: #45d483;
+  --purple: #b48cff;
+  --orange: #f2a65a;
+  --mono: 'Cascadia Code', Consolas, 'SF Mono', Menlo, monospace;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.45 'Segoe UI', system-ui, sans-serif;
+}
+button {
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+p {
+  margin: 0;
+}
+small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+/* Agent roles, wherever they show up. */
+.dev {
+  --role: var(--blue);
+}
+.test {
+  --role: var(--green);
+}
+.perf {
+  --role: var(--orange);
+}
+.deploy {
+  --role: var(--purple);
+}

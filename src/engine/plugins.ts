@@ -1,0 +1,136 @@
+/** Declarative plugin catalogue, in display order. Add an entry here to add an upgrade. */
+export const PLUGIN_IDS = [
+  'typing',
+  'autocomplete',
+  'hotreload',
+  'snippets',
+  'macros',
+  'multifile',
+  'debugger',
+  'aigen',
+  'packages',
+] as const;
+export type PluginId = (typeof PLUGIN_IDS)[number];
+
+export type Effect =
+  /** Multiplies what the player types. */
+  | { kind: 'keyMult'; perLevel: number }
+  /** Writes `base` code/s at level 1, multiplied by `perLevel` for each level after. */
+  | { kind: 'passive'; base: number; perLevel: number }
+  /** Multiplies all code, typed or automated. */
+  | { kind: 'codeMult'; perLevel: number }
+  /** Opens one more file; income is multiplied by the number of open files. */
+  | { kind: 'openFile' }
+  /** Typing without a pause raises all code output, up to this much more per level. */
+  | { kind: 'combo'; perLevel: number }
+  /** Each keystroke is also worth this many seconds of automated code per level. */
+  | { kind: 'macro'; seconds: number }
+  /** Adds this share of code output per level, for each level of any plugin. */
+  | { kind: 'perPluginLevel'; perLevel: number }
+  /** Divides the number of bugs, at each level. */
+  | { kind: 'fewerBugs'; divisor: number };
+
+export interface PluginDef {
+  id: PluginId;
+  name: string;
+  description: string;
+  icon: string;
+  /** Price of level 1; every level then costs CONFIG.costGrowth times more. */
+  baseCost: number;
+  /** This plugin must reach CONFIG.unlockLevel first. */
+  unlockedBy?: PluginId;
+  maxLevel?: number;
+  effect: Effect;
+}
+
+export const PLUGINS: readonly PluginDef[] = [
+  {
+    id: 'typing',
+    name: 'Manual Typing',
+    description: '×2 lines per keystroke',
+    icon: '⌨',
+    baseCost: 1,
+    effect: { kind: 'keyMult', perLevel: 2 },
+  },
+  {
+    id: 'autocomplete',
+    name: 'Autocomplete',
+    description: 'Writes code, ×2 per level',
+    icon: '⇥',
+    baseCost: 10,
+    unlockedBy: 'typing',
+    effect: { kind: 'passive', base: 15, perLevel: 2 },
+  },
+  {
+    id: 'hotreload',
+    name: 'Hot Reload',
+    description: 'Typing without a pause: up to +50% code per level',
+    icon: '↻',
+    baseCost: 50,
+    unlockedBy: 'autocomplete',
+    maxLevel: 4,
+    effect: { kind: 'combo', perLevel: 0.5 },
+  },
+  {
+    id: 'snippets',
+    name: 'Code Snippets',
+    description: '×1.5 all code output',
+    icon: '{}',
+    baseCost: 100,
+    unlockedBy: 'autocomplete',
+    effect: { kind: 'codeMult', perLevel: 1.5 },
+  },
+  {
+    id: 'macros',
+    name: 'Macros',
+    description: 'A key also adds 0.05 s of output',
+    icon: '»',
+    baseCost: 500,
+    unlockedBy: 'snippets',
+    maxLevel: 5,
+    effect: { kind: 'macro', seconds: 0.05 },
+  },
+  {
+    id: 'multifile',
+    name: 'Multi-file Support',
+    description: '+1 file. Income × open files',
+    icon: '⧉',
+    baseCost: 1_000,
+    unlockedBy: 'snippets',
+    effect: { kind: 'openFile' },
+  },
+  {
+    id: 'debugger',
+    name: 'Debugger',
+    description: '1.5 times fewer bugs per level',
+    icon: '⚲',
+    baseCost: 5_000,
+    unlockedBy: 'multifile',
+    maxLevel: 5,
+    effect: { kind: 'fewerBugs', divisor: 1.5 },
+  },
+  {
+    id: 'aigen',
+    name: 'AI Code Generation',
+    description: 'Writes more, ×2 per level',
+    icon: '✦',
+    baseCost: 10_000,
+    unlockedBy: 'multifile',
+    effect: { kind: 'passive', base: 1_000, perLevel: 2 },
+  },
+  {
+    id: 'packages',
+    name: 'Package Manager',
+    description: '+5% code per level of any plugin',
+    icon: '▣',
+    baseCost: 50_000,
+    unlockedBy: 'aigen',
+    maxLevel: 1,
+    effect: { kind: 'perPluginLevel', perLevel: 0.05 },
+  },
+];
+
+export const PLUGIN_BY_ID = Object.fromEntries(PLUGINS.map((p) => [p.id, p])) as Record<
+  PluginId,
+  PluginDef
+>;

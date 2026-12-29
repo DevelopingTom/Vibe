@@ -1,0 +1,85 @@
+<script lang="ts">
+  import { canBuy, isMaxed, isUnlocked, pluginCost } from '../engine/game';
+  import { format } from '../engine/format';
+  import { PLUGINS, type PluginId } from '../engine/plugins';
+  import { game } from './game.svelte';
+  import { glow } from './glow';
+
+  const s = $derived(game.state);
+  const unlocked = $derived(PLUGINS.filter((p) => isUnlocked(s, p.id)));
+  const price = (id: PluginId) => format(pluginCost(id, s.plugins[id]));
+
+  function buy(event: MouseEvent, id: PluginId) {
+    if (game.buy(id)) glow((event.currentTarget as Element).closest('.plugin'));
+  }
+</script>
+
+<section class="card">
+  <h2>Plugins</h2>
+  {#each unlocked as plugin (plugin.id)}
+    <div class="plugin">
+      <span class="icon" aria-hidden="true">{plugin.icon}</span>
+      <div>
+        <strong>{plugin.name}</strong> <small class="num">Lv. {s.plugins[plugin.id]}</small><br />
+        <small>{plugin.description}</small>
+      </div>
+      {#if isMaxed(s, plugin.id)}
+        <small class="max">Max</small>
+      {:else}
+        <button
+          class="num"
+          disabled={!canBuy(s, plugin.id)}
+          aria-label="Buy {plugin.name} for ${price(plugin.id)}"
+          onclick={(event) => buy(event, plugin.id)}>${price(plugin.id)}</button
+        >
+      {/if}
+    </div>
+  {/each}
+</section>
+
+<style>
+  section {
+    /* The list scrolls so that Submit and Ship stay in sight below it. */
+    flex: 0 1 auto;
+    min-height: 150px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
+  .max {
+    min-width: 82px;
+    text-align: center;
+  }
+  h2 {
+    padding: 12px 14px;
+  }
+  .plugin {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: center;
+    padding: 11px 14px;
+    border-top: 1px solid var(--line);
+  }
+  .icon {
+    color: var(--blue);
+    font: 18px var(--mono);
+    text-align: center;
+  }
+  button {
+    min-width: 82px;
+    padding: 7px 10px;
+    background: #2461bd;
+    border: 1px solid #4080df;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+  button:hover:enabled {
+    background: #2d70d6;
+  }
+  button:disabled {
+    background: var(--raised);
+    border-color: var(--line);
+    color: var(--muted);
+  }
+</style>
