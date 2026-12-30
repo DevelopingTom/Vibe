@@ -21,7 +21,7 @@ export type Effect =
   | { kind: 'codeMult'; perLevel: number }
   /** Opens one more file; income is multiplied by the number of open files. */
   | { kind: 'openFile' }
-  /** Typing without a pause raises all code output, up to this much more per level. */
+  /** Typing without a pause makes keystrokes worth more, up to this much per level. */
   | { kind: 'combo'; perLevel: number }
   /** Each keystroke is also worth this many seconds of automated code per level. */
   | { kind: 'macro'; seconds: number }
@@ -51,6 +51,8 @@ export const PLUGINS: readonly PluginDef[] = [
     description: '×2 lines per keystroke',
     icon: '⌨',
     baseCost: 0.01,
+    // Fingers have a limit, automation does not: typing must matter less and less.
+    maxLevel: 6,
     effect: { kind: 'keyMult', perLevel: 2 },
   },
   {
@@ -60,17 +62,17 @@ export const PLUGINS: readonly PluginDef[] = [
     icon: '⇥',
     baseCost: 0.1,
     unlockedBy: 'typing',
-    effect: { kind: 'passive', base: 30, perLevel: 2 },
+    effect: { kind: 'passive', base: 50, perLevel: 2 },
   },
   {
     id: 'hotreload',
     name: 'Hot Reload',
-    description: 'Typing without a pause: up to +50% code per level',
+    description: 'Keys typed without a pause: up to +25% per level',
     icon: '↻',
     baseCost: 1,
     unlockedBy: 'autocomplete',
     maxLevel: 4,
-    effect: { kind: 'combo', perLevel: 0.5 },
+    effect: { kind: 'combo', perLevel: 0.25 },
   },
   {
     id: 'snippets',
@@ -86,12 +88,12 @@ export const PLUGINS: readonly PluginDef[] = [
   {
     id: 'macros',
     name: 'Macros',
-    description: 'A key also adds 0.05 s of output',
+    description: 'A key also adds 3 ms of output',
     icon: '»',
     baseCost: 5,
     unlockedBy: 'snippets',
     maxLevel: 5,
-    effect: { kind: 'macro', seconds: 0.05 },
+    effect: { kind: 'macro', seconds: 0.003 },
   },
   {
     id: 'multifile',
@@ -119,7 +121,7 @@ export const PLUGINS: readonly PluginDef[] = [
     icon: '✦',
     baseCost: 100,
     unlockedBy: 'multifile',
-    effect: { kind: 'passive', base: 1_000, perLevel: 2 },
+    effect: { kind: 'passive', base: 2_000, perLevel: 2 },
   },
   {
     id: 'packages',

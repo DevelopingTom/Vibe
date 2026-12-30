@@ -30,6 +30,8 @@ export const CONFIG = {
   bugMaxLoss: 0.5,
   /** A bug fixed by hand pays this many seconds of income. More could make hoarding bugs pay. */
   bugRewardSeconds: 3,
+  /** What typing in the AI's prompt multiplies a keystroke by. */
+  promptMultiplier: 10,
   /** Keystrokes for a full combo, and how long it survives without typing. */
   comboKeys: 50,
   comboSeconds: 1.5,

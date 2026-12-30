@@ -1,6 +1,6 @@
 import Decimal from 'break_infinity.js';
 import { AGENT_ROLES } from './agents';
-import { PLUGIN_IDS } from './plugins';
+import { PLUGIN_BY_ID, PLUGIN_IDS } from './plugins';
 import { newGame, noAgents, noPlugins, type GameState } from './state';
 import { TECH_IDS } from './techs';
 
@@ -120,7 +120,11 @@ export function deserialize(text: string): {
   }
 
   const plugins = noPlugins();
-  for (const id of PLUGIN_IDS) plugins[id] = count((raw.plugins as RawSave | undefined)?.[id]);
+  for (const id of PLUGIN_IDS) {
+    const level = count((raw.plugins as RawSave | undefined)?.[id]);
+    // A plugin may have been given a last level since the save was written.
+    plugins[id] = Math.min(level, PLUGIN_BY_ID[id].maxLevel ?? Infinity);
+  }
   const agents = noAgents();
   for (const id of AGENT_ROLES) agents[id] = count((raw.agents as RawSave | undefined)?.[id]);
   if (!Array.isArray(techs)) throw new Error('Invalid technology list in save');

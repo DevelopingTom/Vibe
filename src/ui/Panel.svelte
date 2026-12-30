@@ -1,9 +1,10 @@
 <script lang="ts">
   import type { Component } from 'svelte';
-  import { hasBugs, hasProjectManagement, openBugs } from '../engine/game';
+  import { hasBugs, hasProjectManagement, hasPrompt, openBugs } from '../engine/game';
   import type { GameState } from '../engine/state';
   import { game } from './game.svelte';
   import Pipeline from './Pipeline.svelte';
+  import Prompt from './Prompt.svelte';
   import Problems from './Problems.svelte';
   import Terminal from './Terminal.svelte';
 
@@ -19,6 +20,7 @@
 
   const TABS: Tab[] = [
     { id: 'terminal', label: 'Terminal', component: Terminal, isAvailable: () => true },
+    { id: 'prompt', label: 'Prompt', component: Prompt, isAvailable: hasPrompt },
     {
       id: 'pipeline',
       label: 'Project Pipeline',

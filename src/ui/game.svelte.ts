@@ -32,6 +32,10 @@ class Game {
   // Raw: the engine returns a fresh state each time and Decimal must not be proxied.
   state = $state.raw<GameState>(newGame());
   logs = $state.raw<Log[]>([]);
+  /** The player types in the AI's prompt rather than in the editor. */
+  prompting = $state(false);
+  /** Lines written by a keystroke, wherever it goes. */
+  perKey = $derived(engine.codePerKey(this.state, this.prompting));
   /** Debug: the player's purchases cost nothing. Never saved, so reloading turns it off. */
   free = $state(false);
   /** The state to check prices against. */
@@ -70,7 +74,7 @@ class Game {
 
   typeKey() {
     const before = this.state.jobsAutomated;
-    this.state = engine.typeKey(this.state);
+    this.state = engine.typeKey(this.state, this.prompting);
     this.#announceMilestones(before);
     for (const listener of this.#keyListeners) listener();
   }
@@ -105,6 +109,9 @@ class Game {
     if (next === this.state) return false;
     this.state = next;
     this.log(`installed ${PLUGIN_BY_ID[id].name} v${next.plugins[id]}`, 'good');
+    if (id === 'aigen' && next.plugins.aigen === 1) {
+      this.log('the AI is listening. Talk to it in the Prompt tab.', 'story');
+    }
     this.save();
     return true;
   }

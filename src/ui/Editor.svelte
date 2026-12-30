@@ -8,11 +8,11 @@
 
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { codePerKey, codePerSecond, comboMultiplier, moneyPerSecond, openFiles } from '../engine/game';
+  import { codePerSecond, comboMultiplier, moneyPerSecond, openFiles } from '../engine/game';
   import { format, formatMoney } from '../engine/format';
   import { fileName } from './content';
   import { game } from './game.svelte';
-  import { blurIntensity, calm } from './motion';
+  import { blurIntensity, calm, CODE_BLUR_FROM } from './motion';
   import SpeedBlur from './SpeedBlur.svelte';
   import { CODE_COLUMN, drawCode } from './strips';
 
@@ -37,9 +37,12 @@
   const stream = $derived(streamOf(shown));
 
   // Output grows exponentially: compress it so that the text speeds up for a good while.
-  const toChars = (code: number) => 4 * code ** 0.62;
-  const speed = $derived(toChars(Math.min(codePerSecond(s).toNumber(), 1e100)));
-  const blur = $derived(blurIntensity(s));
+  const compress = (code: number) => Math.min(code, 1e100) ** 0.42;
+  const speed = $derived(3 * compress(codePerSecond(s).toNumber()));
+  // One letter per keystroke until a keystroke is worth more than this many lines.
+  const ONE_LETTER = 10;
+  const charsPerKey = $derived(Math.max(1, compress(game.perKey.toNumber() / ONE_LETTER)));
+  const blur = $derived(blurIntensity(s, CODE_BLUR_FROM));
 
   onMount(() => {
     let last = performance.now();
@@ -51,7 +54,7 @@
     });
     const stopListening = game.onKey(() => {
       if (blur) animation?.pulse();
-      else stream.write(Math.min(calm ? 8 : 400, toChars(codePerKey(s).toNumber())));
+      else stream.write(Math.min(calm ? 8 : 400, charsPerKey));
     });
     return () => {
       cancelAnimationFrame(frame);
@@ -99,7 +102,7 @@
     {/if}
     <span class="live card num">
       <strong>+{formatMoney(moneyPerSecond(s))}/s</strong>
-      <small>Type anything: +{format(codePerKey(s))} per key</small>
+      <small>Type anything: +{format(game.perKey)} per key</small>
       {#if s.plugins.hotreload}
         <small class="combo">Combo ×{comboMultiplier(s).toFixed(2)}</small>
       {/if}

@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { codePerKey, codePerSecond, featureMultiplier, hasProjectManagement, moneyPerSecond } from '../engine/game';
+  import { codePerSecond, featureMultiplier, hasProjectManagement, moneyPerSecond } from '../engine/game';
   import { format, formatMoney } from '../engine/format';
   import { game } from './game.svelte';
 
   const s = $derived(game.state);
   const stats = $derived([
     { label: 'Money', value: formatMoney(s.money), sub: `+${formatMoney(moneyPerSecond(s))}/s`, color: 'green' },
-    { label: 'Code output', value: `${format(codePerSecond(s))} lines/s`, sub: `+${format(codePerKey(s))} per key`, color: 'blue' },
+    { label: 'Code output', value: `${format(codePerSecond(s))} lines/s`, sub: `+${format(game.perKey)} per key`, color: 'blue' },
     ...(s.features > 0
       ? [{ label: 'Features', value: `×${format(featureMultiplier(s))}`, sub: `${s.features} submitted`, color: 'orange' }]
       : []),

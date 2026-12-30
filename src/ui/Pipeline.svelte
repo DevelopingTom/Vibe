@@ -4,7 +4,7 @@
   import { format } from '../engine/format';
   import { TICKETS } from './content';
   import { game } from './game.svelte';
-  import { blurIntensity } from './motion';
+  import { blurIntensity, TICKETS_BLUR_FROM } from './motion';
   import SpeedBlur from './SpeedBlur.svelte';
   import { drawTickets } from './strips';
 
@@ -13,7 +13,7 @@
   const s = $derived(game.state);
   const parallel = $derived(parallelTickets(s));
   const perSecond = $derived(ticketsPerSecond(s));
-  const blur = $derived(blurIntensity(s));
+  const blur = $derived(blurIntensity(s, TICKETS_BLUR_FROM));
   const cost = CONFIG.ticketCost;
   const progress = $derived(s.ticketProgress.div(cost).toNumber() * 100);
 

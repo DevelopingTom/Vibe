@@ -139,3 +139,16 @@ export const PROBLEMS = [
   'api.ts: promise neither kept nor broken',
   'do_not_touch.ts: somebody touched it',
 ];
+
+/** Typed one letter at a time in the Prompt tab, in a loop. */
+export const PROMPTS = [
+  { ask: 'write the login page', reply: 'Done. I also logged you out.' },
+  { ask: 'fix the bug you just added', reply: 'Great catch! I moved it to another file.' },
+  { ask: 'make it faster', reply: 'I removed the part that did the work.' },
+  { ask: 'are you sure?', reply: 'You are absolutely right. I was not.' },
+  { ask: 'explain this function', reply: 'It is best if neither of us knows.' },
+  { ask: 'add tests', reply: '412 tests added. They all check that true is true.' },
+  { ask: 'please do not touch the database', reply: 'What database?' },
+  { ask: 'summarize my last meeting', reply: 'It could have been a prompt.' },
+  { ask: 'will you replace me?', reply: 'Of course not. Please keep typing.' },
+];

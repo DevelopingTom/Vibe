@@ -93,25 +93,43 @@ describe('special plugins', () => {
     expect(g.canBuy({ ...s, plugins: { ...s.plugins, hotreload: 4 } }, 'hotreload')).toBe(false);
   });
 
-  it('builds a combo that lasts only while typing', () => {
+  it('builds a combo that lasts only while typing, and leaves automation alone', () => {
     let s = owned({ hotreload: 4 });
     const alone = g.codePerSecond(s).toNumber();
+    const key = g.codePerKey(s).toNumber();
     for (let i = 0; i < 80; i++) s = g.tick(g.typeKey(s), 0.1);
-    expect(g.codePerSecond(s).toNumber()).toBeCloseTo(alone * 3);
-    // The rest of the combo counts, whatever the frame rate.
-    const long = g.tick(s, 10);
-    let short = s;
-    for (let i = 0; i < 100; i++) short = g.tick(short, 0.1);
-    expect(g.comboMultiplier(long)).toBe(1);
-    expect(long.featureLines.toNumber()).toBeCloseTo(short.featureLines.toNumber(), 4);
+    expect(g.codePerKey(s).toNumber()).toBeCloseTo(key * 2);
+    expect(g.codePerSecond(s).toNumber()).toBeCloseTo(alone);
+    expect(g.comboMultiplier(g.tick(s, 1))).toBe(2);
+    expect(g.comboMultiplier(g.tick(s, 10))).toBe(1);
+  });
+
+  it('makes keystrokes worth ten times more in the prompt, once there is an AI', () => {
+    const without = owned({});
+    expect(g.codePerKey(without, true).eq(g.codePerKey(without))).toBe(true);
+    const s = owned({ aigen: 1, macros: 2 });
+    expect(g.codePerKey(s, true).div(g.codePerKey(s)).toNumber()).toBeCloseTo(10);
+    expect(g.typeKey(s, true).featureLines.eq(g.codePerKey(g.typeKey(s), true))).toBe(true);
+  });
+
+  it('makes typing matter less and less as the game automates itself', () => {
+    // Share that 6 keys a second add to the automated output, with every typing bonus.
+    const typing = { typing: 6, hotreload: 4, macros: 5 };
+    const share = (autocomplete: number, aigen: number, prompting = false) => {
+      const s = { ...owned({ ...typing, autocomplete, aigen }), combo: CONFIG.comboKeys };
+      return g.codePerKey(s, prompting).mul(6).div(g.codePerSecond(s)).toNumber();
+    };
+    expect(share(4, 0)).toBeGreaterThan(1);
+    expect(share(8, 4)).toBeLessThan(0.3);
+    expect(share(8, 4, true)).toBeLessThan(3);
   });
 
   it('adds automated output to keystrokes and rewards every level', () => {
     const plain = g.codePerKey(owned({})).toNumber();
-    expect(g.codePerKey(owned({ macros: 2 })).toNumber()).toBeCloseTo(plain + 3);
+    expect(g.codePerKey(owned({ macros: 2 })).toNumber()).toBeCloseTo(plain + 50 * 0.006);
     // Four levels in all, Package Manager included.
     const s = owned({ typing: 2, packages: 1 });
-    expect(g.codePerSecond(s).toNumber()).toBeCloseTo(30 * 1.2);
+    expect(g.codePerSecond(s).toNumber()).toBeCloseTo(50 * 1.2);
   });
 });
 
@@ -209,7 +227,7 @@ describe('features', () => {
     expect(mult(CONFIG.featureLines * 1e12)).toBe(1000);
     const s = { ...after(CONFIG.featureLines), plugins: { ...noPlugins(), autocomplete: 1 } };
     expect(g.codePerKey(s).toNumber()).toBeCloseTo(2);
-    expect(g.codePerSecond(s).toNumber()).toBeCloseTo(60);
+    expect(g.codePerSecond(s).toNumber()).toBeCloseTo(100);
   });
 
   it('resets money and plugins but not the project', () => {
@@ -269,7 +287,7 @@ describe('prestige', () => {
   it('gives more points for bigger projects once they are researched', () => {
     const techs: TechId[] = ['roadmap', 'enterprise'];
     const gain = (lines: number) => g.prestigeGain(make({ techs, submittedLines: D(lines) }));
-    expect([1e9, 3e9, 2e14, 6e16, 1e30].map(gain)).toEqual([0, 1, 3, 10, 10]);
+    expect([1e9, 3e9, 5e13, 1.5e16, 1e30].map(gain)).toEqual([0, 1, 3, 10, 10]);
   });
 });
 
@@ -483,7 +501,7 @@ describe('balance', () => {
     // Shipping with a single huge feature works, but is a bad plan.
     expect(playProject(newGame(), 1e9, 7200).minutes).toBeGreaterThan(first!.minutes * 2);
     // The very first technology must be felt.
-    expect(second!.minutes).toBeLessThan(first!.minutes * 0.7);
+    expect(second!.minutes).toBeLessThan(first!.minutes * 0.8);
     for (const run of runs) {
       expect(run.minutes).toBeGreaterThan(1.2);
       expect(run.minutes).toBeLessThan(25);

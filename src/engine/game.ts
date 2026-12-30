@@ -105,7 +105,7 @@ function pluginTotal<K extends Effect['kind']>(
   );
 }
 
-/** What the current typing streak multiplies all code by. */
+/** What the current typing streak multiplies keystrokes by. */
 export function comboMultiplier(s: GameState): number {
   const full = pluginTotal(s, 'combo', (e) => e.perLevel);
   return 1 + (full * s.combo) / CONFIG.comboKeys;
@@ -117,13 +117,22 @@ function codeMultiplier(s: GameState): Decimal {
   return pluginMultiplier(s, 'codeMult')
     .mul(1 + levels * pluginTotal(s, 'perPluginLevel', (e) => e.perLevel))
     .mul(1 + agentTotal(s, 'code'))
-    .mul(comboMultiplier(s))
     .mul(featureMultiplier(s));
 }
 
-export function codePerKey(s: GameState): Decimal {
+/** The prompt needs an AI to read it. */
+export function hasPrompt(s: GameState): boolean {
+  return s.plugins.aigen > 0;
+}
+
+/** `prompting`: the player types in the prompt rather than in the editor. */
+export function codePerKey(s: GameState, prompting = false): Decimal {
   const macro = codePerSecond(s).mul(pluginTotal(s, 'macro', (e) => e.seconds));
-  return pluginMultiplier(s, 'keyMult').mul(codeMultiplier(s)).add(macro);
+  return pluginMultiplier(s, 'keyMult')
+    .mul(codeMultiplier(s))
+    .add(macro)
+    .mul(comboMultiplier(s))
+    .mul(prompting && hasPrompt(s) ? CONFIG.promptMultiplier : 1);
 }
 
 /** Automated code only; typing comes on top. */
@@ -247,9 +256,9 @@ function workOnTickets(s: GameState, code: Decimal): GameState {
 }
 
 /** Every keystroke moves the current ticket at once. */
-export function typeKey(s: GameState): GameState {
+export function typeKey(s: GameState, prompting = false): GameState {
   const combo = Math.min(CONFIG.comboKeys, s.combo + 1);
-  return workOnTickets({ ...s, combo, comboLeft: CONFIG.comboSeconds }, codePerKey(s));
+  return workOnTickets({ ...s, combo, comboLeft: CONFIG.comboSeconds }, codePerKey(s, prompting));
 }
 
 /** Lets time pass at the current rates. */
@@ -336,7 +345,6 @@ function secondsToNextAction(s: GameState): number {
     const next = Math.max(bugsFound(s), s.fixedBugs) + 1;
     wait(linesForBug(s, next).sub(s.autoLines), codePerSecond(s));
   }
-  if (s.comboLeft > 0) seconds = Math.min(seconds, s.comboLeft);
   return seconds;
 }
 
