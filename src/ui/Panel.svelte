@@ -16,11 +16,13 @@
     isAvailable: (s: GameState) => boolean;
     /** Count shown next to the label; hidden at zero. */
     badge?: (s: GameState) => number;
+    /** Highlighted until first opened, like a new view. */
+    announced?: boolean;
   }
 
   const TABS: Tab[] = [
     { id: 'terminal', label: 'Terminal', component: Terminal, isAvailable: () => true },
-    { id: 'prompt', label: 'Prompt', component: Prompt, isAvailable: hasPrompt },
+    { id: 'prompt', label: 'Prompt', component: Prompt, isAvailable: hasPrompt, announced: true },
     {
       id: 'pipeline',
       label: 'Project Pipeline',
@@ -34,17 +36,24 @@
   const tabs = $derived(TABS.filter((t) => t.isAvailable(game.state)));
   const current = $derived(tabs.find((t) => t.id === currentId) ?? TABS[0]!);
   const Content = $derived(current.component);
+  const isNew = (tab: Tab) => !!tab.announced && !game.state.seenViews.includes(tab.id);
+
+  function open(tab: Tab) {
+    currentId = tab.id;
+    if (tab.announced) game.markViewSeen(tab.id);
+  }
 </script>
 
 <section class="card">
   <div class="tabs" role="group" aria-label="Panel">
     {#each tabs as tab (tab.id)}
       <button
-        class={{ current: tab === current }}
+        class={{ current: tab === current, unseen: isNew(tab) }}
         aria-pressed={tab === current}
-        onclick={() => (currentId = tab.id)}
+        onclick={() => open(tab)}
       >
         {tab.label}
+        {#if isNew(tab)}<b class="new">New</b>{/if}
         {#if tab.badge?.(game.state)}<b class="num">{tab.badge(game.state)}</b>{/if}
       </button>
     {/each}
@@ -85,6 +94,28 @@
   .current {
     border-color: var(--blue);
     color: var(--text);
+  }
+  .unseen {
+    background: #3a2d5e;
+    border-radius: 4px 4px 0 0;
+    box-shadow: 0 0 0 1px var(--purple);
+    color: var(--text);
+    animation: glow 1.6s ease-in-out infinite alternate;
+  }
+  .new {
+    padding: 0;
+    background: none;
+    color: var(--purple);
+  }
+  @keyframes glow {
+    to {
+      box-shadow: 0 0 14px 1px var(--purple);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .unseen {
+      animation: none;
+    }
   }
   .content {
     flex: 1;

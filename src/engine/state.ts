@@ -29,7 +29,7 @@ export interface GameState {
   readonly techs: readonly TechId[];
   readonly jobsAutomated: Decimal;
   readonly prestiges: number;
-  /** Views opened at least once; the others are highlighted when they appear. */
+  /** Views and announced tabs opened at least once; the others are highlighted when they appear. */
   readonly seenViews: readonly string[];
   // Never saved
   /** Keystrokes in a row, and seconds left before they are forgotten. */
