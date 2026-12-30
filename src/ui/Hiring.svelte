@@ -1,13 +1,13 @@
 <script lang="ts">
   import { AGENTS, type AgentRole } from '../engine/agents';
   import { agentCapacity, agentCost, agentCount, canHire } from '../engine/game';
-  import { format } from '../engine/format';
+  import { formatMoney } from '../engine/format';
   import { game } from './game.svelte';
   import { glow } from './glow';
 
   const s = $derived(game.state);
   const full = $derived(agentCount(s) >= agentCapacity(s));
-  const price = $derived(format(agentCost(s)));
+  const price = $derived(formatMoney(agentCost(s)));
 
   function hire(event: MouseEvent, role: AgentRole) {
     if (game.hire(role)) glow((event.currentTarget as Element).closest('.agent'));
@@ -26,8 +26,8 @@
       <button
         class="num"
         disabled={!canHire(game.wallet)}
-        aria-label={full ? `No room for a ${agent.name} agent` : `Hire a ${agent.name} agent for $${price}`}
-        onclick={(event) => hire(event, agent.id)}>{full ? 'Full' : `$${price}`}</button
+        aria-label={full ? `No room for a ${agent.name} agent` : `Hire a ${agent.name} agent for ${price}`}
+        onclick={(event) => hire(event, agent.id)}>{full ? 'Full' : price}</button
       >
     </div>
   {/each}

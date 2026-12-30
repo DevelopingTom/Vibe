@@ -1,13 +1,13 @@
 <script lang="ts">
   import { canBuy, isMaxed, isUnlocked, pluginCost } from '../engine/game';
-  import { format } from '../engine/format';
+  import { formatMoney } from '../engine/format';
   import { PLUGINS, type PluginId } from '../engine/plugins';
   import { game } from './game.svelte';
   import { glow } from './glow';
 
   const s = $derived(game.state);
   const unlocked = $derived(PLUGINS.filter((p) => isUnlocked(s, p.id)));
-  const price = (id: PluginId) => format(pluginCost(id, s.plugins[id]));
+  const price = (id: PluginId) => formatMoney(pluginCost(id, s.plugins[id]));
 
   function buy(event: MouseEvent, id: PluginId) {
     if (game.buy(id)) glow((event.currentTarget as Element).closest('.plugin'));
@@ -29,8 +29,8 @@
         <button
           class="num"
           disabled={!canBuy(game.wallet, plugin.id)}
-          aria-label="Buy {plugin.name} for ${price(plugin.id)}"
-          onclick={(event) => buy(event, plugin.id)}>${price(plugin.id)}</button
+          aria-label="Buy {plugin.name} for {price(plugin.id)}"
+          onclick={(event) => buy(event, plugin.id)}>{price(plugin.id)}</button
         >
       {/if}
     </div>

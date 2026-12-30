@@ -4,7 +4,7 @@ import { PLUGIN_IDS } from './plugins';
 import { newGame, noAgents, noPlugins, type GameState } from './state';
 import { TECH_IDS } from './techs';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 /** Saves older than this had their current project restarted. */
 export const RESTARTED_BEFORE = 4;
 
@@ -54,6 +54,12 @@ const MIGRATIONS: Record<number, (raw: RawSave) => RawSave> = {
   }),
   // v5 added bugs and hired agents.
   4: (raw) => ({ ...raw, autoLines: '0', agents: {} }),
+  // v6 divided every price and income by 100.
+  5: (raw) => ({
+    ...raw,
+    money: quantity(raw.money).div(100).toString(),
+    runMoney: quantity(raw.runMoney).div(100).toString(),
+  }),
 };
 
 export function serialize(s: GameState, savedAt: number): string {

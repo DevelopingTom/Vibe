@@ -9,7 +9,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { codePerKey, codePerSecond, comboMultiplier, moneyPerSecond, openFiles } from '../engine/game';
-  import { format } from '../engine/format';
+  import { format, formatMoney } from '../engine/format';
   import { fileName } from './content';
   import { game } from './game.svelte';
   import { blurIntensity, calm } from './motion';
@@ -98,7 +98,7 @@
       </div>
     {/if}
     <span class="live card num">
-      <strong>+${format(moneyPerSecond(s))}/s</strong>
+      <strong>+{formatMoney(moneyPerSecond(s))}/s</strong>
       <small>Type anything: +{format(codePerKey(s))} per key</small>
       {#if s.plugins.hotreload}
         <small class="combo">Combo ×{comboMultiplier(s).toFixed(2)}</small>

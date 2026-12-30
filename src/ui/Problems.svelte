@@ -1,7 +1,7 @@
 <script lang="ts">
   import { CONFIG } from '../engine/config';
   import { bugLoss, bugReward, openBugs } from '../engine/game';
-  import { format } from '../engine/format';
+  import { format, formatMoney } from '../engine/format';
   import { PROBLEMS } from './content';
   import { game } from './game.svelte';
   import { glow } from './glow';
@@ -47,7 +47,7 @@
         <button onclick={() => fix(row)}>
           <span aria-hidden="true">✕</span>
           {PROBLEMS[row % PROBLEMS.length]}
-          <small class="num">+${format(bugReward(game.state))}</small>
+          <small class="num">+{formatMoney(bugReward(game.state))}</small>
         </button>
       </li>
     {/each}

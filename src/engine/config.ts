@@ -3,7 +3,7 @@ export const CONFIG = {
   /** Lines of code needed to finish one ticket. */
   ticketCost: 3_000,
   /** Money a whole ticket is worth, before bonuses. It is paid line by line. */
-  ticketValue: 300,
+  ticketValue: 3,
   /** Each plugin level costs this many times the previous one. */
   costGrowth: 10,
   /** Level a plugin must reach before the next one becomes available. */
@@ -18,7 +18,7 @@ export const CONFIG = {
   /** Production multiplier that features must reach before the project can ship. */
   projectMultiplier: 500,
   /** Price of the first agent of a project; each one then costs `costGrowth` times more. */
-  agentCost: 500,
+  agentCost: 5,
   /** Agents the orchestrator can lead, plus one for every feature submitted. */
   agentCapacity: 3,
   /** The first bug comes when automated code reaches this share of what is already submitted. */

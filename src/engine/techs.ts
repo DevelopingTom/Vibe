@@ -54,9 +54,9 @@ export const TECH_BRANCHES: readonly TechBranch[] = [
       {
         id: 'templates',
         name: 'Project Templates',
-        description: 'Start every feature and project with $1,000.',
+        description: 'Start every feature and project with $10.',
         cost: 1,
-        effect: { kind: 'startMoney', amount: 1_000 },
+        effect: { kind: 'startMoney', amount: 10 },
       },
       {
         id: 'library',

@@ -16,6 +16,14 @@ export function format(value: Decimal | number): string {
   return `${mantissa(0)}e${d.exponent}`;
 }
 
+/** Cents matter at the start: 0.5 → "$0.50", 1234 → "$1.23K". */
+export function formatMoney(value: Decimal | number): string {
+  const d = new Decimal(value);
+  // Truncated too, for the same reason.
+  if (d.lt(100)) return `$${(Math.floor(d.toNumber() * 100 + 1e-6) / 100).toFixed(2)}`;
+  return `$${format(d)}`;
+}
+
 export function formatDuration(seconds: number): string {
   const minutes = Math.floor(seconds / 60);
   if (minutes < 1) return `${Math.floor(seconds)}s`;

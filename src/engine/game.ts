@@ -67,9 +67,14 @@ export function agentCapacity(s: GameState): number {
   return hasAgents(s) ? CONFIG.agentCapacity + s.features : 0;
 }
 
+/** Prices are whole cents. */
+function price(base: number, level: number): Decimal {
+  return Decimal.pow(CONFIG.costGrowth, level).mul(base * 100).round().div(100);
+}
+
 /** The same for every role, so that the choice is only about the team. */
 export function agentCost(s: GameState): Decimal {
-  return Decimal.pow(CONFIG.costGrowth, agentCount(s)).mul(CONFIG.agentCost).round();
+  return price(CONFIG.agentCost, agentCount(s));
 }
 
 export function canHire(s: GameState): boolean {
@@ -336,7 +341,7 @@ function secondsToNextAction(s: GameState): number {
 }
 
 export function pluginCost(id: PluginId, level: number): Decimal {
-  return Decimal.pow(CONFIG.costGrowth, level).mul(PLUGIN_BY_ID[id].baseCost).round();
+  return price(PLUGIN_BY_ID[id].baseCost, level);
 }
 
 export function isUnlocked(s: GameState, id: PluginId): boolean {
@@ -350,7 +355,7 @@ export function isMaxed(s: GameState, id: PluginId): boolean {
 }
 
 export function canBuy(s: GameState, id: PluginId): boolean {
-  // Ten times $0.1 is a hair below $1: forgive rounding.
+  // Ten times $0.001 is a hair below $0.01: forgive rounding.
   const affordable = s.money.mul(1 + 1e-9).gte(pluginCost(id, s.plugins[id]));
   return affordable && isUnlocked(s, id) && !isMaxed(s, id);
 }

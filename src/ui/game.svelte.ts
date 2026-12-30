@@ -1,6 +1,6 @@
 import Decimal from 'break_infinity.js';
 import * as engine from '../engine/game';
-import { format, formatDuration, formatPoints } from '../engine/format';
+import { format, formatMoney, formatDuration, formatPoints } from '../engine/format';
 import { AGENT_BY_ID, type AgentRole } from '../engine/agents';
 import { PLUGIN_BY_ID, type PluginId } from '../engine/plugins';
 import { TECH_BY_ID, type TechId } from '../engine/techs';
@@ -220,9 +220,9 @@ class Game {
     const { state, report } = engine.applyOffline(this.state, seconds);
     this.state = state;
     this.#reported = state;
-    if (report.money.gte(1) && seconds >= 60) {
+    if (report.money.gte(0.01) && seconds >= 60) {
       this.log(
-        `while you were away (${formatDuration(report.seconds)}): ${format(report.tickets)} tickets, +$${format(report.money)}`,
+        `while you were away (${formatDuration(report.seconds)}): ${format(report.tickets)} tickets, +${formatMoney(report.money)}`,
         'good',
       );
     }
@@ -247,7 +247,7 @@ class Game {
     const tickets = this.state.runTickets.sub(this.#reported.runTickets);
     const money = this.state.runMoney.sub(this.#reported.runMoney);
     this.#reported = this.state;
-    if (tickets.gte(1)) this.log(`${format(tickets)} tickets deployed. +$${format(money)}`);
+    if (tickets.gte(1)) this.log(`${format(tickets)} tickets deployed. +${formatMoney(money)}`);
   }
 }
 

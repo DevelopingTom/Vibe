@@ -2,7 +2,7 @@ import Decimal from 'break_infinity.js';
 import { describe, expect, it } from 'vitest';
 import { CONFIG } from './config';
 import { AGENT_ROLES } from './agents';
-import { format } from './format';
+import { format, formatMoney } from './format';
 import * as g from './game';
 import { PLUGIN_IDS, type PluginId } from './plugins';
 import { deserialize, serialize } from './save';
@@ -18,7 +18,7 @@ describe('production', () => {
     for (let i = 1; i <= 10; i++) {
       s = g.typeKey(s);
       expect(s.ticketProgress.toNumber()).toBe(i);
-      expect(s.money.toNumber()).toBeCloseTo(i / 10);
+      expect(s.money.toNumber()).toBeCloseTo(i / 1000, 6);
     }
     expect(g.canBuy(s, 'typing')).toBe(true);
     for (let i = 10; i < 2999; i++) s = g.typeKey(s);
@@ -59,11 +59,11 @@ describe('production', () => {
 describe('plugins', () => {
   it('costs ten times more at each level', () => {
     const prices = [0, 1, 2, 3, 12].map((level) => g.pluginCost('typing', level).toNumber());
-    expect(prices).toEqual([1, 10, 100, 1000, 1e12]);
-    const s = g.buy(make({ money: D(20) }), 'typing');
-    expect(s.money.toNumber()).toBe(19);
+    expect(prices).toEqual([0.01, 0.1, 1, 10, 1e10]);
+    const s = g.buy(make({ money: D(0.2) }), 'typing');
+    expect(s.money.toNumber()).toBeCloseTo(0.19);
     expect(g.codePerKey(s).toNumber()).toBe(2);
-    expect(g.buy(make({ money: D(0.9) }), 'typing').plugins.typing).toBe(0);
+    expect(g.buy(make({ money: D(0.009) }), 'typing').plugins.typing).toBe(0);
   });
 
   it('unlocks a plugin only once the previous one reaches level 3', () => {
@@ -79,7 +79,7 @@ describe('special plugins', () => {
   const owned = (over: Partial<Record<PluginId, number>>) =>
     make({ plugins: { ...noPlugins(), autocomplete: 1, ...over } });
 
-  it('unlocks Code Snippets before the first $1,000 purchase', () => {
+  it('unlocks Code Snippets before the first $10 purchase', () => {
     const at = (autocomplete: number) => ({ ...owned({ typing: 3, autocomplete }), money: D(1e9) });
     expect(g.canBuy(at(1), 'snippets')).toBe(false);
     expect(g.canBuy(at(2), 'snippets')).toBe(true);
@@ -176,7 +176,7 @@ describe('agents', () => {
     let s = start;
     for (const role of AGENT_ROLES) s = g.hire(s, role);
     expect(s.agents).toEqual({ dev: 1, test: 1, perf: 1, deploy: 0 });
-    expect(s.money.toNumber()).toBe(1e6 - 500 - 5000 - 50000);
+    expect(s.money.toNumber()).toBe(1e6 - 5 - 50 - 500);
     expect(g.hire({ ...s, features: 1 }, 'deploy').agents.deploy).toBe(1);
   });
 
@@ -289,10 +289,10 @@ describe('technologies', () => {
 
   it('gives starting money at once, then after every feature and project', () => {
     const s = g.research(make({ projectPoints: D(1), money: D(5) }), 'templates');
-    expect(s.money.toNumber()).toBe(1005);
+    expect(s.money.toNumber()).toBe(15);
     const submitted = g.submitFeature({ ...s, featureLines: D(1e10) });
-    expect(submitted.money.toNumber()).toBe(1000);
-    expect(g.prestige(submitted).money.toNumber()).toBe(1000);
+    expect(submitted.money.toNumber()).toBe(10);
+    expect(g.prestige(submitted).money.toNumber()).toBe(10);
   });
 
   it('keeps library plugins after a feature, not after a project', () => {
@@ -390,7 +390,10 @@ describe('save', () => {
     const v4 = { ...JSON.parse(serialize(saved, 5)), version: 4 };
     delete v4.agents;
     delete v4.autoLines;
-    expect(deserialize(JSON.stringify(v4)).state).toEqual(saved);
+    const cheaper = { ...saved, money: D(9e7) };
+    expect(deserialize(JSON.stringify(v4)).state).toEqual(cheaper);
+    const v5 = { ...JSON.parse(serialize(saved, 5)), version: 5 };
+    expect(deserialize(JSON.stringify(v5)).state).toEqual(cheaper);
     const v1 = deserialize(JSON.stringify({ ...old, version: 1, plugins }));
     expect(v1.state).toEqual(expected);
     const techs = { value: 3, qa: 1 };
@@ -422,6 +425,15 @@ describe('format', () => {
     [3.71e14, '371T'],
     [1e15, '1.00e15'],
   ])('%s → %s', (value, text) => expect(format(value)).toBe(text));
+
+  it.each([
+    [0, '$0.00'],
+    [0.01, '$0.01'],
+    [0.0999, '$0.09'],
+    [12.5, '$12.50'],
+    [100, '$100'],
+    [1234, '$1.23K'],
+  ])('money %s → %s', (value, text) => expect(formatMoney(value)).toBe(text));
 });
 
 describe('balance', () => {
