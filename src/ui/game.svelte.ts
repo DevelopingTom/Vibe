@@ -32,6 +32,8 @@ class Game {
   // Raw: the engine returns a fresh state each time and Decimal must not be proxied.
   state = $state.raw<GameState>(newGame());
   logs = $state.raw<Log[]>([]);
+  /** The save has been read: what shows up from now on is new to the player. */
+  ready = $state(false);
   /** The player types in the AI's prompt rather than in the editor. */
   prompting = $state(false);
   /** Lines written by a keystroke, wherever it goes. */
@@ -51,6 +53,7 @@ class Game {
   /** Starts the loops; returns the cleanup. */
   start(): () => void {
     this.#load();
+    this.ready = true;
     const timers = [
       setInterval(() => this.#advance(), TICK_MS),
       setInterval(() => this.save(), AUTOSAVE_MS),

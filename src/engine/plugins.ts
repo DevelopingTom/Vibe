@@ -37,6 +37,8 @@ export interface PluginDef {
   icon: string;
   /** Price of level 1; every level then costs CONFIG.costGrowth times more. */
   baseCost: number;
+  /** Price of level 1 when it does not follow that rule. */
+  firstCost?: number;
   /** This plugin must reach `unlockedAt` first, or CONFIG.unlockLevel without it. */
   unlockedBy?: PluginId;
   unlockedAt?: number;
@@ -51,6 +53,8 @@ export const PLUGINS: readonly PluginDef[] = [
     description: '×2 lines per keystroke',
     icon: '⌨',
     baseCost: 0.01,
+    // Fifty keystrokes: time to understand the game before the first purchase.
+    firstCost: 0.05,
     // Fingers have a limit, automation does not: typing must matter less and less.
     maxLevel: 6,
     effect: { kind: 'keyMult', perLevel: 2 },

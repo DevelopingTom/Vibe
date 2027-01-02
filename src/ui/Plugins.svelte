@@ -1,13 +1,28 @@
+<script module lang="ts">
+  /** Plugins the player has already seen in the list; unknown until the save is read. */
+  let known: string[] | undefined;
+</script>
+
 <script lang="ts">
   import { canBuy, isMaxed, isUnlocked, pluginCost } from '../engine/game';
   import { formatMoney } from '../engine/format';
   import { PLUGINS, type PluginId } from '../engine/plugins';
   import { game } from './game.svelte';
-  import { glow } from './glow';
+  import { appear, glow } from './glow';
 
   const s = $derived(game.state);
   const unlocked = $derived(PLUGINS.filter((p) => isUnlocked(s, p.id)));
   const price = (id: PluginId) => formatMoney(pluginCost(id, s.plugins[id]));
+
+  const rows: Partial<Record<PluginId, HTMLElement>> = $state({});
+  const ids = $derived(unlocked.map((p) => p.id).join(' '));
+
+  $effect(() => {
+    if (!game.ready) return;
+    const listed = ids.split(' ') as PluginId[];
+    for (const id of listed) if (known && !known.includes(id) && rows[id]) appear(rows[id]);
+    known = listed;
+  });
 
   function buy(event: MouseEvent, id: PluginId) {
     if (game.buy(id)) glow((event.currentTarget as Element).closest('.plugin'));
@@ -17,7 +32,7 @@
 <section class="card">
   <h2>Plugins</h2>
   {#each unlocked as plugin (plugin.id)}
-    <div class="plugin">
+    <div class="plugin" bind:this={rows[plugin.id]}>
       <span class="icon" aria-hidden="true">{plugin.icon}</span>
       <div>
         <strong>{plugin.name}</strong> <small class="num">Lv. {s.plugins[plugin.id]}</small><br />
@@ -42,7 +57,8 @@
     /* The list scrolls so that Submit and Ship stay in sight below it. */
     flex: 0 1 auto;
     min-height: 150px;
-    overflow-y: auto;
+    /* A plugin that appears is slightly too wide for a moment. */
+    overflow: hidden auto;
     scrollbar-width: thin;
     scrollbar-color: var(--line) transparent;
   }

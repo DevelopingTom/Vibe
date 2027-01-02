@@ -349,7 +349,8 @@ function secondsToNextAction(s: GameState): number {
 }
 
 export function pluginCost(id: PluginId, level: number): Decimal {
-  return price(PLUGIN_BY_ID[id].baseCost, level);
+  const { baseCost, firstCost = baseCost } = PLUGIN_BY_ID[id];
+  return level === 0 ? price(firstCost, 0) : price(baseCost, level);
 }
 
 export function isUnlocked(s: GameState, id: PluginId): boolean {
@@ -464,7 +465,8 @@ export function projectSizes(s: GameState): ProjectSize[] {
 
 /** The project can ship: its features multiply production enough. */
 export function isProjectReady(s: GameState): boolean {
-  return featureMultiplier(s).gte(CONFIG.projectMultiplier);
+  // Automation submits right at the limit: forgive a bit more rounding than it does.
+  return featureMultiplier(s).mul(1 + 1e-8).gte(CONFIG.projectMultiplier);
 }
 
 /** Project Points for shipping now; going past the last size gives nothing more. */
