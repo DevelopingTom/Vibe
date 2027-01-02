@@ -9,8 +9,7 @@
 <dialog bind:this={dialog} class="card" aria-labelledby="new-game-title">
   <h2 id="new-game-title">Start over from nothing?</h2>
   <p>
-    You lose everything: money, plugins, features, agents, Project Points, technologies and Jobs
-    Automated.
+    You lose everything: money, plugins, features, agents, Project Points and technologies.
   </p>
   <div class="actions">
     <button onclick={() => dialog?.close()}>Cancel</button>

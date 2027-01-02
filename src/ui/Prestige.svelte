@@ -7,13 +7,11 @@
     prestigeGain,
     projectLines,
     projectSizes,
-    startMoney,
   } from '../engine/game';
   import { format, formatPoints } from '../engine/format';
   import { game } from './game.svelte';
   import { glow } from './glow';
 
-  let dialog = $state<HTMLDialogElement>();
   const s = $derived(game.state);
   const gain = $derived(prestigeGain(s));
   const ready = $derived(isProjectReady(s));
@@ -28,9 +26,17 @@
     return (lines.div(CONFIG.featureLines).log10() / Math.log10(goal.lines / CONFIG.featureLines)) * 100;
   });
 
-  function confirm() {
-    dialog?.close();
-    game.prestige();
+  /** The button can show up right where "Submit feature" was: a double click must not ship. */
+  const SETTLE_MS = 600;
+  let shownAt = 0;
+
+  function announce(element: Element) {
+    shownAt = performance.now();
+    glow(element, '180 140 255');
+  }
+
+  function ship() {
+    if (performance.now() - shownAt > SETTLE_MS) game.prestige();
   }
 </script>
 
@@ -53,49 +59,17 @@
       <small>Finished: more lines will not earn more points.</small>
     {/if}
     {#if gain > 0}
-      <button
-        class="primary"
-        onclick={() => dialog?.showModal()}
-        {@attach (element) => glow(element, '180 140 255')}
-      >
-        Ship for +{formatPoints(gain)}
-      </button>
+      <button onclick={ship} {@attach announce}>Ship for +{formatPoints(gain)}</button>
+      <small>Starts a new project. You keep Project Points and technologies.</small>
     {/if}
   </section>
 {/if}
 
-{#if gain > 0}
-  <dialog bind:this={dialog} class="card" aria-labelledby="prestige-title">
-    <h2 id="prestige-title">Ship the project and start over?</h2>
-    <p>You gain <strong class="num">+{formatPoints(gain)}</strong> to spend on permanent technologies.</p>
-    {#if !hasProjectManagement(s)}
-      <p>You also become <strong>Project Manager</strong>, which opens a new view.</p>
-    {/if}
-    <p><b>Lost:</b> money, plugins, agents and the bonus from features.</p>
-    <p><b>Kept:</b> Project Points, technologies and Jobs Automated.</p>
-    {#if startMoney(s).gt(0)}
-      <p class="num">The next project starts with ${format(startMoney(s))}.</p>
-    {/if}
-    <div class="actions">
-      <button onclick={() => dialog?.close()}>Cancel</button>
-      <button class="primary" onclick={confirm}>Ship project</button>
-    </div>
-  </dialog>
-{/if}
-
 <style>
-  section,
-  dialog[open] {
+  section {
     display: grid;
     gap: 10px;
     padding: 14px;
-  }
-  dialog {
-    max-width: 400px;
-    color: var(--text);
-  }
-  dialog::backdrop {
-    background: rgb(0 0 0 / 0.6);
   }
   .bar {
     height: 6px;
@@ -108,23 +82,14 @@
     height: 100%;
     background: var(--purple);
   }
-  strong {
-    color: var(--purple);
-  }
   button {
     padding: 8px 14px;
-    background: var(--raised);
-    border: 1px solid var(--line);
-    border-radius: 4px;
-  }
-  .primary {
     background: #6a43b8;
-    border-color: #8a63d8;
+    border: 1px solid #8a63d8;
+    border-radius: 4px;
     font-weight: 600;
   }
-  .actions {
-    display: flex;
-    gap: 10px;
-    justify-content: flex-end;
+  button:hover {
+    background: #7a50cf;
   }
 </style>

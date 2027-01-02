@@ -279,10 +279,9 @@ describe('prestige', () => {
       features: 4,
       plugins: { ...noPlugins(), aigen: 4 },
       projectPoints: D(2),
-      jobsAutomated: D(777),
     });
     expect(g.prestige(s)).toEqual(
-      make({ projectPoints: D(3), jobsAutomated: D(777), prestiges: 1 }),
+      make({ projectPoints: D(3), prestiges: 1 }),
     );
   });
 
@@ -403,16 +402,17 @@ describe('save', () => {
   });
 
   it('restarts older saves with one point per shipped project', () => {
-    const saved = make({ money: D(9e9), projectPoints: D(700), jobsAutomated: D(50), prestiges: 7 });
+    const saved = make({ money: D(9e9), projectPoints: D(700), prestiges: 7 });
     const { seenViews: _, techs: __, ...old } = JSON.parse(serialize(saved, 5));
-    const expected = make({ projectPoints: D(7), jobsAutomated: D(50), prestiges: 7 });
+    const expected = make({ projectPoints: D(7), prestiges: 7 });
     const plugins = { autocomplete: 40, typing: 9 };
     const v4 = { ...JSON.parse(serialize(saved, 5)), version: 4 };
     delete v4.agents;
     delete v4.autoLines;
     const cheaper = { ...saved, money: D(9e7) };
     expect(deserialize(JSON.stringify(v4)).state).toEqual(cheaper);
-    const v5 = { ...JSON.parse(serialize(saved, 5)), version: 5 };
+    // Jobs Automated was dropped since.
+    const v5 = { ...JSON.parse(serialize(saved, 5)), version: 5, jobsAutomated: '50' };
     expect(deserialize(JSON.stringify(v5)).state).toEqual(cheaper);
     const v1 = deserialize(JSON.stringify({ ...old, version: 1, plugins }));
     expect(v1.state).toEqual(expected);

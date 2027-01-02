@@ -17,7 +17,6 @@ const DECIMAL_FIELDS = [
   'runMoney',
   'runTickets',
   'projectPoints',
-  'jobsAutomated',
 ] as const satisfies readonly (keyof GameState)[];
 
 type RawSave = Record<string, unknown>;

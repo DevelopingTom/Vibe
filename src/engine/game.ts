@@ -251,7 +251,6 @@ function workOnTickets(s: GameState, code: Decimal): GameState {
     featureLines: s.featureLines.add(code),
     runMoney: s.runMoney.add(earned),
     runTickets: s.runTickets.add(finished),
-    jobsAutomated: s.jobsAutomated.add(finished),
   };
 }
 
@@ -489,7 +488,6 @@ export function prestige(s: GameState): GameState {
     money: startMoney(s),
     projectPoints: s.projectPoints.add(gain),
     techs: s.techs,
-    jobsAutomated: s.jobsAutomated,
     prestiges: s.prestiges + 1,
     seenViews: s.seenViews,
   };

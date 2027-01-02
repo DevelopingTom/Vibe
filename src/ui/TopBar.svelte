@@ -13,7 +13,6 @@
     ...(hasProjectManagement(s)
       ? [{ label: 'Project Points', value: format(s.projectPoints), sub: `${s.prestiges} shipped`, color: 'purple' }]
       : []),
-    { label: 'Jobs automated', value: format(s.jobsAutomated), sub: 'never resets', color: 'orange' },
   ]);
 </script>
 

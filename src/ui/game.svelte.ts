@@ -6,7 +6,6 @@ import { PLUGIN_BY_ID, type PluginId } from '../engine/plugins';
 import { TECH_BY_ID, type TechId } from '../engine/techs';
 import { deserialize, RESTARTED_BEFORE, serialize } from '../engine/save';
 import { newGame, type GameState } from '../engine/state';
-import { MILESTONES } from './content';
 
 const SAVE_KEY = 'recursive.save';
 const BACKUP_KEY = 'recursive.save.unreadable';
@@ -76,9 +75,7 @@ class Game {
   }
 
   typeKey() {
-    const before = this.state.jobsAutomated;
     this.state = engine.typeKey(this.state, this.prompting);
-    this.#announceMilestones(before);
     for (const listener of this.#keyListeners) listener();
   }
 
@@ -221,12 +218,10 @@ class Game {
     const before = this.state;
     if (seconds > AWAY_SECONDS) this.#goOffline(seconds);
     else this.state = engine.tick(this.state, seconds);
-    this.#announceMilestones(before.jobsAutomated);
     this.#announceFeatures(before);
   }
 
   #goOffline(seconds: number) {
-    const before = this.state.jobsAutomated;
     const { state, report } = engine.applyOffline(this.state, seconds);
     this.state = state;
     this.#reported = state;
@@ -236,7 +231,6 @@ class Game {
         'good',
       );
     }
-    this.#announceMilestones(before);
   }
 
   #announceFeatures(before: GameState) {
@@ -245,12 +239,6 @@ class Game {
       `feature ${this.state.features} merged. All production ×${format(engine.featureMultiplier(this.state))}`,
       'story',
     );
-  }
-
-  #announceMilestones(before: Decimal) {
-    const now = this.state.jobsAutomated;
-    if (now.eq(before)) return;
-    for (const m of MILESTONES) if (before.lt(m.jobs) && now.gte(m.jobs)) this.log(m.text, 'story');
   }
 
   #reportProgress() {

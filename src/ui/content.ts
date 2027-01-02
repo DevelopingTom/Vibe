@@ -97,16 +97,6 @@ export const TICKETS = [
   'Migrate off the migration',
 ];
 
-export const MILESTONES: { jobs: number; text: string }[] = [
-  { jobs: 1, text: 'First ticket closed. Management has noticed. Expect more tickets.' },
-  { jobs: 10, text: '10 jobs automated. HR calls it "an exciting transition".' },
-  { jobs: 100, text: '100 jobs automated. The office plants have been let go.' },
-  { jobs: 1_000, text: '1,000 jobs automated. The coffee machine now reports to you.' },
-  { jobs: 10_000, text: '10,000 jobs automated. The standup is just you, talking to logs.' },
-  { jobs: 100_000, text: '100,000 jobs automated. Your badge still works. Probably an oversight.' },
-  { jobs: 1_000_000, text: '1,000,000 jobs automated. You are the last human. For now.' },
-];
-
 const TOKEN =
   /(\/\/.*)|("[^"]*")|\b(export|async|function|const|await|return|if|while|true|false)\b|\b(\d+)\b|(\w+)(?=\()/g;
 const KINDS = ['comment', 'string', 'keyword', 'number', 'call'] as const;

@@ -27,7 +27,6 @@ export interface GameState {
   readonly projectPoints: Decimal;
   /** Technologies owned. */
   readonly techs: readonly TechId[];
-  readonly jobsAutomated: Decimal;
   readonly prestiges: number;
   /** Views and announced tabs opened at least once; the others are highlighted when they appear. */
   readonly seenViews: readonly string[];
@@ -60,7 +59,6 @@ export function newGame(): GameState {
     runTickets: new Decimal(0),
     projectPoints: new Decimal(0),
     techs: [],
-    jobsAutomated: new Decimal(0),
     prestiges: 0,
     seenViews: ['editor'],
     combo: 0,
