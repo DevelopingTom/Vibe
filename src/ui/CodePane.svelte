@@ -79,8 +79,10 @@
   });
 </script>
 
-<div class={['pane', { split, focused }]}>
-  <button class="title" aria-pressed={focused} disabled={!split} onclick={onfocus}>
+<!-- A click anywhere in the file focuses it; the keyboard goes through the title. -->
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+<div class={['pane', { split, focused }]} onclick={onfocus}>
+  <button class="title" aria-pressed={focused} disabled={!split}>
     <b>TS</b>
     {fileName(file)}
   </button>
@@ -102,7 +104,7 @@
           <div class="line"
             ><span class="gutter">{line.number}</span>{#each line.tokens as token, j (j)}<span
                 class={token.kind}>{token.text}</span
-              >{/each}{#if i === stream.lines.length - 1}<span class="caret"></span>{/if}</div
+              >{/each}{#if focused && i === stream.lines.length - 1}<span class="caret"></span>{/if}</div
           >
         {/each}
       </div>
@@ -153,6 +155,18 @@
     flex: 1;
     min-height: 0;
     overflow: hidden;
+    transition: opacity 0.15s;
+  }
+  .split .body {
+    cursor: text;
+    user-select: none;
+  }
+  /* Like a real editor: the files in the background step back. */
+  .split:not(.focused) .body {
+    opacity: 0.5;
+  }
+  .split:not(.focused):hover .body {
+    opacity: 0.75;
   }
   .code {
     position: absolute;
@@ -186,6 +200,17 @@
     height: 1.1em;
     background: var(--blue);
     vertical-align: text-bottom;
+    animation: blink 1.1s steps(1) infinite;
+  }
+  @keyframes blink {
+    50% {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .caret {
+      animation: none;
+    }
   }
   .keyword {
     color: #c792ea;

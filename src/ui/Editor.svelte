@@ -121,6 +121,8 @@
     flex-direction: column;
     padding: 8px 14px;
     text-align: right;
+    /* A click on it is meant for the file below. */
+    pointer-events: none;
   }
   .live strong {
     color: var(--green);
