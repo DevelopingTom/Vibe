@@ -6,12 +6,17 @@
 <script lang="ts">
   import { canBuy, isMaxed, isUnlocked, pluginCost } from '../engine/game';
   import { formatMoney } from '../engine/format';
-  import { PLUGINS, type PluginId } from '../engine/plugins';
+  import { CATEGORIES, PLUGINS, type PluginId } from '../engine/plugins';
   import { game } from './game.svelte';
   import { appear, glow } from './glow';
 
   const s = $derived(game.state);
   const unlocked = $derived(PLUGINS.filter((p) => isUnlocked(s, p.id)));
+  const groups = $derived(
+    CATEGORIES.map((name) => ({ name, plugins: unlocked.filter((p) => p.category === name) })).filter(
+      (group) => group.plugins.length > 0,
+    ),
+  );
   const price = (id: PluginId) => formatMoney(pluginCost(id, s.plugins[id]));
 
   const rows: Partial<Record<PluginId, HTMLElement>> = $state({});
@@ -31,24 +36,27 @@
 
 <section class="card">
   <h2>Plugins</h2>
-  {#each unlocked as plugin (plugin.id)}
-    <div class="plugin" bind:this={rows[plugin.id]}>
-      <span class="icon" aria-hidden="true">{plugin.icon}</span>
-      <div>
-        <strong>{plugin.name}</strong> <small class="num">Lv. {s.plugins[plugin.id]}</small><br />
-        <small>{plugin.description}</small>
+  {#each groups as group (group.name)}
+    <h3>{group.name}</h3>
+    {#each group.plugins as plugin (plugin.id)}
+      <div class="plugin" bind:this={rows[plugin.id]}>
+        <span class="icon" aria-hidden="true">{plugin.icon}</span>
+        <div>
+          <strong>{plugin.name}</strong> <small class="num">Lv. {s.plugins[plugin.id]}</small><br />
+          <small>{plugin.description}</small>
+        </div>
+        {#if isMaxed(s, plugin.id)}
+          <small class="max">Max</small>
+        {:else}
+          <button
+            class="num"
+            disabled={!canBuy(game.wallet, plugin.id)}
+            aria-label="Buy {plugin.name} for {price(plugin.id)}"
+            onclick={(event) => buy(event, plugin.id)}>{price(plugin.id)}</button
+          >
+        {/if}
       </div>
-      {#if isMaxed(s, plugin.id)}
-        <small class="max">Max</small>
-      {:else}
-        <button
-          class="num"
-          disabled={!canBuy(game.wallet, plugin.id)}
-          aria-label="Buy {plugin.name} for {price(plugin.id)}"
-          onclick={(event) => buy(event, plugin.id)}>{price(plugin.id)}</button
-        >
-      {/if}
-    </div>
+    {/each}
   {/each}
 </section>
 
@@ -68,6 +76,15 @@
   }
   h2 {
     padding: 12px 14px;
+  }
+  h3 {
+    margin: 0;
+    padding: 5px 14px;
+    background: var(--raised);
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
   }
   .plugin {
     display: grid;

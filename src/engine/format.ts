@@ -2,11 +2,12 @@ import Decimal from 'break_infinity.js';
 
 const SUFFIXES = ['', 'K', 'M', 'B', 'T'];
 
-/** 12.5 → "12.5", 1234 → "1.23K", beyond trillions → "1.23e15". */
+/** 0.756 → "0.75", 12.5 → "12.5", 1234 → "1.23K", beyond trillions → "1.23e15". */
 export function format(value: Decimal | number): string {
   const d = new Decimal(value);
   if (d.lt(1000)) {
-    const n = Math.floor(d.toNumber() * 10 + 1e-6) / 10;
+    const scale = d.lt(10) ? 100 : 10;
+    const n = Math.floor(d.toNumber() * scale + 1e-6) / scale;
     return n >= 100 ? String(Math.floor(n)) : String(n);
   }
   // Truncate rather than round, so a price never looks affordable too early.

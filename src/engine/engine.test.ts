@@ -10,20 +10,24 @@ import { newGame, noAgents, noPlugins, type GameState } from './state';
 import { TECH_BY_ID, TECHS, type TechId } from './techs';
 
 const D = (v: number | string) => new Decimal(v);
+/** Line counts below are written for features of 10 000 lines. */
+const L = (lines: number) => D(lines).mul(CONFIG.featureLines / 10_000);
 const make = (over: Partial<GameState> = {}): GameState => ({ ...newGame(), ...over });
 
 describe('production', () => {
-  it('pays every keystroke at once and finishes a ticket after 3000 lines', () => {
+  it('pays every keystroke at once and finishes a ticket after 4500 keys', () => {
     let s = newGame();
     for (let i = 1; i <= 10; i++) {
       s = g.typeKey(s);
-      expect(s.ticketProgress.toNumber()).toBe(i);
-      expect(s.money.toNumber()).toBeCloseTo(i / 1000, 6);
+      expect(s.ticketProgress.toNumber()).toBeCloseTo(i / 100, 6);
+      expect(s.money.toNumber()).toBeCloseTo(i / 1500, 6);
     }
     expect(g.canBuy(s, 'typing')).toBe(false);
-    for (let i = 10; i < 80; i++) s = g.typeKey(s);
+    for (let i = 10; i < 149; i++) s = g.typeKey(s);
+    expect(g.canBuy(s, 'typing')).toBe(false);
+    s = g.typeKey(s);
     expect(g.canBuy(s, 'typing')).toBe(true);
-    for (let i = 80; i < 2999; i++) s = g.typeKey(s);
+    for (let i = 150; i < 4499; i++) s = g.typeKey(s);
     expect(s.runTickets.toNumber()).toBe(0);
     s = g.typeKey(s);
     expect(s.runTickets.toNumber()).toBe(1);
@@ -59,20 +63,20 @@ describe('production', () => {
 });
 
 describe('plugins', () => {
-  it('costs ten times more at each level, after a first one that takes a moment', () => {
+  it('costs ten times more at each level', () => {
     const prices = [0, 1, 2, 3, 12].map((level) => g.pluginCost('typing', level).toNumber());
-    expect(prices).toEqual([0.08, 0.1, 1, 10, 1e10]);
+    expect(prices).toEqual([0.1, 1, 10, 100, 1e11]);
     const s = g.buy(make({ money: D(0.2) }), 'typing');
-    expect(s.money.toNumber()).toBeCloseTo(0.12);
-    expect(g.codePerKey(s).toNumber()).toBe(2);
-    expect(g.buy(make({ money: D(0.079) }), 'typing').plugins.typing).toBe(0);
+    expect(s.money.toNumber()).toBeCloseTo(0.1);
+    expect(g.codePerKey(s).toNumber()).toBeCloseTo(0.04);
+    expect(g.buy(make({ money: D(0.099) }), 'typing').plugins.typing).toBe(0);
   });
 
-  it('unlocks a plugin only once the previous one reaches level 3', () => {
+  it('unlocks a plugin only once the previous one reaches the right level', () => {
     const at = (typing: number) =>
       make({ money: D(1e9), plugins: { ...noPlugins(), typing } });
-    expect(g.canBuy(at(2), 'autocomplete')).toBe(false);
-    expect(g.canBuy(at(3), 'autocomplete')).toBe(true);
+    expect(g.canBuy(at(1), 'autocomplete')).toBe(false);
+    expect(g.canBuy(at(2), 'autocomplete')).toBe(true);
     expect(g.canBuy(at(3), 'snippets')).toBe(false);
   });
 });
@@ -116,7 +120,7 @@ describe('special plugins', () => {
 
   it('makes typing matter less and less as the game automates itself', () => {
     // Share that 6 keys a second add to the automated output, with every typing bonus.
-    const typing = { typing: 6, hotreload: 4, macros: 5 };
+    const typing = { typing: 3, hotreload: 4, macros: 5 };
     const share = (autocomplete: number, aigen: number, prompting = false) => {
       const s = { ...owned({ ...typing, autocomplete, aigen }), combo: CONFIG.comboKeys };
       return g.codePerKey(s, prompting).mul(6).div(g.codePerSecond(s)).toNumber();
@@ -128,20 +132,20 @@ describe('special plugins', () => {
 
   it('adds automated output to keystrokes and rewards every level', () => {
     const plain = g.codePerKey(owned({})).toNumber();
-    expect(g.codePerKey(owned({ macros: 2 })).toNumber()).toBeCloseTo(plain + 50 * 0.006);
+    expect(g.codePerKey(owned({ macros: 2 })).toNumber()).toBeCloseTo(plain + 0.75 * 0.006);
     // Four levels in all, Package Manager included.
     const s = owned({ typing: 2, packages: 1 });
-    expect(g.codePerSecond(s).toNumber()).toBeCloseTo(50 * 1.2);
+    expect(g.codePerSecond(s).toNumber()).toBeCloseTo(0.75 * 1.2);
   });
 });
 
 describe('bugs', () => {
   const at = (autoLines: number, over: Partial<GameState> = {}) =>
-    make({ prestiges: 1, autoLines: D(autoLines), ...over });
+    make({ prestiges: 1, autoLines: L(autoLines), ...over });
 
   it('come from pushing a feature, and cost income up to a limit', () => {
     expect([0, 999, 1000, 4000, 1e5, 1e7].map((n) => g.openBugs(at(n)))).toEqual([0, 0, 1, 2, 10, 100]);
-    expect(g.openBugs(at(1e5, { submittedLines: D(1e6) }))).toBe(1);
+    expect(g.openBugs(at(1e5, { submittedLines: L(1e6) }))).toBe(1);
     expect(g.ticketValue(at(1e5)).toNumber()).toBeCloseTo(CONFIG.ticketValue * 0.6);
     expect(g.bugLoss(at(1e30))).toBe(CONFIG.bugMaxLoss);
   });
@@ -173,7 +177,7 @@ describe('bugs', () => {
     expect(g.ticketValue(s).toNumber()).toBeCloseTo(CONFIG.ticketValue * 0.96);
     s = g.fixBug(s);
     expect(g.fixBug(s)).toBe(s);
-    expect(g.openBugs({ ...s, autoLines: D(9000) })).toBe(1);
+    expect(g.openBugs({ ...s, autoLines: L(9000) })).toBe(1);
     expect(g.submitFeature(s).fixedBugs).toBe(0);
     expect(deserialize(serialize(s, 1)).state.fixedBugs).toBe(2);
   });
@@ -228,8 +232,8 @@ describe('features', () => {
     expect(mult(CONFIG.featureLines * 1e6)).toBe(1000);
     expect(mult(CONFIG.featureLines * 1e12)).toBe(1000);
     const s = { ...after(CONFIG.featureLines), plugins: { ...noPlugins(), autocomplete: 1 } };
-    expect(g.codePerKey(s).toNumber()).toBeCloseTo(2);
-    expect(g.codePerSecond(s).toNumber()).toBeCloseTo(100);
+    expect(g.codePerKey(s).toNumber()).toBeCloseTo(0.02);
+    expect(g.codePerSecond(s).toNumber()).toBeCloseTo(1.5);
   });
 
   it('resets money and plugins but not the project', () => {
@@ -246,7 +250,7 @@ describe('features', () => {
   });
 
   it('needs each feature to double production, whatever the way there', () => {
-    const early = make({ featureLines: D(CONFIG.featureLines - 1) });
+    const early = make({ featureLines: D(CONFIG.featureLines - 0.01) });
     expect(g.submitFeature(early)).toBe(early);
     const first = after(CONFIG.featureLines);
     const small = { ...first, featureLines: D(CONFIG.featureLines) };
@@ -267,7 +271,7 @@ describe('features', () => {
 describe('prestige', () => {
   it('does nothing until the project is finished', () => {
     // Lines alone are not enough: their features must be submitted.
-    const s = make({ submittedLines: D(1e9), featureLines: D(1e30) });
+    const s = make({ submittedLines: L(1e9), featureLines: D(1e30) });
     expect(g.prestige(s)).toBe(s);
     expect(g.prestigeGain(g.submitFeature(s))).toBe(1);
   });
@@ -287,7 +291,7 @@ describe('prestige', () => {
 
   it('gives more points for bigger projects once they are researched', () => {
     const techs: TechId[] = ['roadmap', 'enterprise'];
-    const gain = (lines: number) => g.prestigeGain(make({ techs, submittedLines: D(lines) }));
+    const gain = (lines: number) => g.prestigeGain(make({ techs, submittedLines: L(lines) }));
     expect([1e9, 3e9, 5e13, 1.5e16, 1e30].map(gain)).toEqual([0, 1, 3, 10, 10]);
   });
 });
@@ -326,7 +330,7 @@ describe('technologies', () => {
   });
 
   it('pays more per ticket and finishes them in parallel', () => {
-    const s = make({ techs: ['qa', 'sprints'], ticketProgress: D(CONFIG.ticketCost - 1) });
+    const s = make({ techs: ['qa', 'sprints'], ticketProgress: D(CONFIG.ticketCost - 0.01) });
     expect(g.ticketValue(s).toNumber()).toBe(2 * CONFIG.ticketValue);
     expect(g.typeKey(s).runTickets.toNumber()).toBe(2);
   });
@@ -421,6 +425,20 @@ describe('save', () => {
     expect(v3.state).toEqual(expected);
   });
 
+  it('keeps the value of older saves when line counts shrink', () => {
+    const text = (typing: number) =>
+      JSON.stringify({
+        ...JSON.parse(serialize(make({ submittedLines: D(10_000), money: D(5) }), 1)),
+        version: 6,
+        plugins: { typing, autocomplete: 2 },
+      });
+    const { state } = deserialize(text(3));
+    expect(g.featureMultiplier(state).toNumber()).toBeCloseTo(2);
+    expect(state.money.toNumber()).toBe(5);
+    expect(state.plugins).toEqual({ ...noPlugins(), typing: 2, autocomplete: 2 });
+    expect([0, 1, 6].map((n) => deserialize(text(n)).state.plugins.typing)).toEqual([0, 0, 3]);
+  });
+
   it('rejects corrupt, tampered and future saves', () => {
     const good = JSON.parse(serialize(newGame(), 1));
     expect(() => deserialize('{oops')).toThrow();
@@ -436,6 +454,8 @@ describe('save', () => {
 describe('format', () => {
   it.each([
     [0, '0'],
+    [0.01, '0.01'],
+    [0.756, '0.75'],
     [12.5, '12.5'],
     [999.99, '999'],
     [1000, '1.00K'],

@@ -4,7 +4,7 @@ import { PLUGIN_BY_ID, PLUGIN_IDS } from './plugins';
 import { newGame, noAgents, noPlugins, type GameState } from './state';
 import { TECH_IDS } from './techs';
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 /** Saves older than this had their current project restarted. */
 export const RESTARTED_BEFORE = 4;
 
@@ -59,6 +59,19 @@ const MIGRATIONS: Record<number, (raw: RawSave) => RawSave> = {
     money: quantity(raw.money).div(100).toString(),
     runMoney: quantity(raw.runMoney).div(100).toString(),
   }),
+  // v7 counts fewer lines for the same work, and dropped the first level of Manual Typing.
+  6: (raw) => {
+    const plugins = raw.plugins as RawSave | undefined;
+    const lines = (field: string) => quantity(raw[field]).mul(0.015).toString();
+    return {
+      ...raw,
+      ticketProgress: lines('ticketProgress'),
+      featureLines: lines('featureLines'),
+      autoLines: lines('autoLines'),
+      submittedLines: lines('submittedLines'),
+      plugins: { ...plugins, typing: Math.max(0, count(plugins?.typing) - 1) },
+    };
+  },
 };
 
 export function serialize(s: GameState, savedAt: number): string {

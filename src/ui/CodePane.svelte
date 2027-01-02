@@ -39,7 +39,9 @@
   /** Text speed for players who asked their system for less motion. */
   const CALM = 40;
   /** One letter per keystroke until a keystroke is worth more than this many lines. */
-  const ONE_LETTER = 10;
+  const ONE_LETTER = 0.15;
+  /** Characters per second when one line per second is written. */
+  const TEXT_SPEED = 17.5;
 
   let view = $state<HTMLElement>();
   let animation = $state<SpeedBlur>();
@@ -49,7 +51,7 @@
 
   // Output grows exponentially: compress it so that the text speeds up for a good while.
   const compress = (code: number) => Math.min(code, 1e100) ** 0.42;
-  const speed = $derived(3 * compress(codePerSecond(s).toNumber()));
+  const speed = $derived(TEXT_SPEED * compress(codePerSecond(s).toNumber()));
   const charsPerKey = $derived(Math.max(1, compress(game.perKey.toNumber() / ONE_LETTER)));
   const blur = $derived(blurIntensity(s, CODE_BLUR_FROM));
 

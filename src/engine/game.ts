@@ -129,6 +129,7 @@ export function hasPrompt(s: GameState): boolean {
 export function codePerKey(s: GameState, prompting = false): Decimal {
   const macro = codePerSecond(s).mul(pluginTotal(s, 'macro', (e) => e.seconds));
   return pluginMultiplier(s, 'keyMult')
+    .mul(CONFIG.linesPerKey)
     .mul(codeMultiplier(s))
     .add(macro)
     .mul(comboMultiplier(s))
@@ -348,8 +349,7 @@ function secondsToNextAction(s: GameState): number {
 }
 
 export function pluginCost(id: PluginId, level: number): Decimal {
-  const { baseCost, firstCost = baseCost } = PLUGIN_BY_ID[id];
-  return level === 0 ? price(firstCost, 0) : price(baseCost, level);
+  return price(PLUGIN_BY_ID[id].baseCost, level);
 }
 
 export function isUnlocked(s: GameState, id: PluginId): boolean {
@@ -363,7 +363,7 @@ export function isMaxed(s: GameState, id: PluginId): boolean {
 }
 
 export function canBuy(s: GameState, id: PluginId): boolean {
-  // Ten times $0.001 is a hair below $0.01: forgive rounding.
+  // Many tiny payments can add up to a hair below the price: forgive rounding.
   const affordable = s.money.mul(1 + 1e-9).gte(pluginCost(id, s.plugins[id]));
   return affordable && isUnlocked(s, id) && !isMaxed(s, id);
 }

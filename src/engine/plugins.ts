@@ -12,6 +12,10 @@ export const PLUGIN_IDS = [
 ] as const;
 export type PluginId = (typeof PLUGIN_IDS)[number];
 
+/** How the list is grouped, in display order. */
+export const CATEGORIES = ['Typing', 'Automation', 'AI'] as const;
+export type Category = (typeof CATEGORIES)[number];
+
 export type Effect =
   /** Multiplies what the player types. */
   | { kind: 'keyMult'; perLevel: number }
@@ -33,12 +37,11 @@ export type Effect =
 export interface PluginDef {
   id: PluginId;
   name: string;
+  category: Category;
   description: string;
   icon: string;
   /** Price of level 1; every level then costs CONFIG.costGrowth times more. */
   baseCost: number;
-  /** Price of level 1 when it does not follow that rule. */
-  firstCost?: number;
   /** This plugin must reach `unlockedAt` first, or CONFIG.unlockLevel without it. */
   unlockedBy?: PluginId;
   unlockedAt?: number;
@@ -50,27 +53,30 @@ export const PLUGINS: readonly PluginDef[] = [
   {
     id: 'typing',
     name: 'Manual Typing',
-    description: '×2 lines per keystroke',
+    category: 'Typing',
+    description: '×4 lines per keystroke',
     icon: '⌨',
-    baseCost: 0.01,
-    // Eighty keystrokes: time to understand the game before the first purchase.
-    firstCost: 0.08,
+    // A hundred and fifty keystrokes: time to understand the game before the first purchase.
+    baseCost: 0.1,
     // Fingers have a limit, automation does not: typing must matter less and less.
-    maxLevel: 6,
-    effect: { kind: 'keyMult', perLevel: 2 },
+    maxLevel: 3,
+    effect: { kind: 'keyMult', perLevel: 4 },
   },
   {
     id: 'autocomplete',
     name: 'Autocomplete',
+    category: 'Automation',
     description: 'Writes code, ×2 per level',
     icon: '⇥',
     baseCost: 0.1,
     unlockedBy: 'typing',
-    effect: { kind: 'passive', base: 50, perLevel: 2 },
+    unlockedAt: 2,
+    effect: { kind: 'passive', base: 0.75, perLevel: 2 },
   },
   {
     id: 'hotreload',
     name: 'Hot Reload',
+    category: 'Typing',
     description: 'Keys typed without a pause: up to +25% per level',
     icon: '↻',
     baseCost: 1,
@@ -81,6 +87,7 @@ export const PLUGINS: readonly PluginDef[] = [
   {
     id: 'snippets',
     name: 'Code Snippets',
+    category: 'Automation',
     description: '×1.5 all code output',
     icon: '{}',
     // Something to buy at $0.50 and $5, between Autocomplete at $1 and at $10.
@@ -92,6 +99,7 @@ export const PLUGINS: readonly PluginDef[] = [
   {
     id: 'macros',
     name: 'Macros',
+    category: 'Typing',
     description: 'A key also adds 3 ms of output',
     icon: '»',
     baseCost: 5,
@@ -102,6 +110,7 @@ export const PLUGINS: readonly PluginDef[] = [
   {
     id: 'multifile',
     name: 'Multi-file Support',
+    category: 'Automation',
     description: '+1 file. Income × open files',
     icon: '⧉',
     baseCost: 10,
@@ -111,6 +120,7 @@ export const PLUGINS: readonly PluginDef[] = [
   {
     id: 'debugger',
     name: 'Debugger',
+    category: 'Automation',
     description: '1.5 times fewer bugs per level',
     icon: '⚲',
     baseCost: 50,
@@ -121,15 +131,17 @@ export const PLUGINS: readonly PluginDef[] = [
   {
     id: 'aigen',
     name: 'AI Code Generation',
+    category: 'AI',
     description: 'Writes more, ×2 per level',
     icon: '✦',
     baseCost: 100,
     unlockedBy: 'multifile',
-    effect: { kind: 'passive', base: 2_000, perLevel: 2 },
+    effect: { kind: 'passive', base: 30, perLevel: 2 },
   },
   {
     id: 'packages',
     name: 'Package Manager',
+    category: 'Automation',
     description: '+5% code per level of any plugin',
     icon: '▣',
     baseCost: 500,
