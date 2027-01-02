@@ -14,8 +14,11 @@ export const CONFIG = {
   featureLines: 150,
   /** Multiplier at `featureLines`. Each new feature must also raise it at least this much. */
   featureStep: 2,
-  /** A million times more code is worth ×1000, which is also the limit. */
-  featureExponent: 0.45,
+  /**
+   * A billion times more code is worth ×1000, which is also the limit. Output explodes late in a
+   * project: a higher exponent makes the last features jump from ×10 to ×200.
+   */
+  featureExponent: 0.3,
   featureMaxMultiplier: 1_000,
   /** Production multiplier that features must reach before the project can ship. */
   projectMultiplier: 500,

@@ -214,7 +214,7 @@ describe('agents', () => {
   });
 
   it('stay after a feature and leave with the project', () => {
-    const s = g.submitFeature({ ...g.hire(start, 'dev'), featureLines: D(1e10) });
+    const s = g.submitFeature({ ...g.hire(start, 'dev'), featureLines: D(1e12) });
     expect(s.agents.dev).toBe(1);
     expect(g.prestige(s).agents).toEqual(noAgents());
   });
@@ -228,8 +228,8 @@ describe('features', () => {
     const base = { plugins: { ...noPlugins(), typing: 1 } };
     const mult = (lines: number) => g.featureMultiplier(after(lines, base)).toNumber();
     expect(mult(CONFIG.featureLines)).toBeCloseTo(2);
-    expect(mult(CONFIG.featureLines * 100)).toBeCloseTo(15.9, 1);
-    expect(mult(CONFIG.featureLines * 1e6)).toBe(1000);
+    expect(mult(CONFIG.featureLines * 100)).toBeCloseTo(7.96, 2);
+    expect(mult(CONFIG.featureLines * 1e9)).toBe(1000);
     expect(mult(CONFIG.featureLines * 1e12)).toBe(1000);
     const s = { ...after(CONFIG.featureLines), plugins: { ...noPlugins(), autocomplete: 1 } };
     expect(g.codePerKey(s).toNumber()).toBeCloseTo(0.02);
@@ -263,7 +263,7 @@ describe('features', () => {
   });
 
   it('stops once the multiplier is at its limit', () => {
-    const s = { ...after(CONFIG.featureLines * 1e6), featureLines: D(1e30) };
+    const s = { ...after(CONFIG.featureLines * 1e9), featureLines: D(1e30) };
     expect(g.canSubmitFeature(s)).toBe(false);
   });
 });
@@ -292,7 +292,7 @@ describe('prestige', () => {
   it('gives more points for bigger projects once they are researched', () => {
     const techs: TechId[] = ['roadmap', 'enterprise'];
     const gain = (lines: number) => g.prestigeGain(make({ techs, submittedLines: L(lines) }));
-    expect([1e9, 3e9, 5e13, 1.5e16, 1e30].map(gain)).toEqual([0, 1, 3, 10, 10]);
+    expect([9e11, 1e12, 5e13, 1.5e16, 1e30].map(gain)).toEqual([0, 1, 3, 10, 10]);
   });
 });
 
@@ -313,7 +313,7 @@ describe('technologies', () => {
   it('gives starting money at once, then after every feature and project', () => {
     const s = g.research(make({ projectPoints: D(1), money: D(5) }), 'templates');
     expect(s.money.toNumber()).toBe(15);
-    const submitted = g.submitFeature({ ...s, featureLines: D(1e10) });
+    const submitted = g.submitFeature({ ...s, featureLines: D(1e12) });
     expect(submitted.money.toNumber()).toBe(10);
     expect(g.prestige(submitted).money.toNumber()).toBe(10);
   });
@@ -321,7 +321,7 @@ describe('technologies', () => {
   it('keeps library plugins after a feature, not after a project', () => {
     const s = make({
       techs: ['templates', 'library'],
-      featureLines: D(1e10),
+      featureLines: D(1e12),
       plugins: { ...noPlugins(), typing: 5, autocomplete: 4, snippets: 3, multifile: 2, aigen: 1 },
     });
     const submitted = g.submitFeature(s);
@@ -439,6 +439,22 @@ describe('save', () => {
     expect([0, 1, 6].map((n) => deserialize(text(n)).state.plugins.typing)).toEqual([0, 0, 3]);
   });
 
+  it('keeps the multiplier of older projects now that it asks for more lines', () => {
+    const load = (submitted: number, feature: number) => {
+      const saved = make({ submittedLines: D(submitted), featureLines: D(feature), autoLines: D(feature) });
+      return deserialize(JSON.stringify({ ...JSON.parse(serialize(saved, 1)), version: 7 })).state;
+    };
+    const s = load(150 * 100, 150 * 300);
+    expect(g.featureMultiplier(s).toNumber()).toBeCloseTo(2 * 100 ** 0.45);
+    expect(g.nextFeatureMultiplier(s).toNumber()).toBeCloseTo(2 * 400 ** 0.45);
+    expect(s.autoLines.div(s.submittedLines).toNumber()).toBeCloseTo(3);
+    expect(load(100, 20).featureLines.toNumber()).toBe(20);
+    // A converted project must not reach a bigger size for free.
+    expect(g.featureMultiplier(load(1e10, 0)).toNumber()).toBeCloseTo(1000);
+    expect(g.projectLines(load(1e10, 0)).toNumber()).toBeCloseTo(1.5e11);
+    expect(g.projectLines(load(1e12, 0)).toNumber()).toBe(1e12);
+  });
+
   it('rejects corrupt, tampered and future saves', () => {
     const good = JSON.parse(serialize(newGame(), 1));
     expect(() => deserialize('{oops')).toThrow();
@@ -520,8 +536,8 @@ describe('balance', () => {
     expect(first!.minutes).toBeLessThan(25);
     expect(first!.features).toBeGreaterThanOrEqual(4);
     expect(first!.features).toBeLessThanOrEqual(7);
-    // Shipping with a single huge feature works, but is a bad plan.
-    expect(playProject(newGame(), 1e9, 7200).minutes).toBeGreaterThan(first!.minutes * 2);
+    // Shipping with a single huge feature is a bad plan: it takes more than twice as long.
+    expect(() => playProject(newGame(), 1e9, first!.minutes * 2 * 60)).toThrow('never ends');
     // The very first technology must be felt.
     expect(second!.minutes).toBeLessThan(first!.minutes * 0.8);
     for (const run of runs) {

@@ -4,7 +4,7 @@ import { PLUGIN_BY_ID, PLUGIN_IDS } from './plugins';
 import { newGame, noAgents, noPlugins, type GameState } from './state';
 import { TECH_IDS } from './techs';
 
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 /** Saves older than this had their current project restarted. */
 export const RESTARTED_BEFORE = 4;
 
@@ -70,6 +70,25 @@ const MIGRATIONS: Record<number, (raw: RawSave) => RawSave> = {
       autoLines: lines('autoLines'),
       submittedLines: lines('submittedLines'),
       plugins: { ...plugins, typing: Math.max(0, count(plugins?.typing) - 1) },
+    };
+  },
+  // v8 asks for more lines to reach the same multiplier: give them, so that no project goes back.
+  7: (raw) => {
+    const convert = (lines: Decimal) => {
+      if (lines.lt(150)) return lines;
+      // Up to what ×1000 takes: past it, lines only count for the size of the project.
+      return Decimal.max(lines, Decimal.min(lines.div(150).pow(1.5).mul(150), 1.5e11));
+    };
+    const submitted = quantity(raw.submittedLines);
+    const total = submitted.add(quantity(raw.featureLines));
+    const converted = convert(submitted);
+    // Bugs depend on automated lines relative to the submitted ones.
+    const growth = submitted.gt(0) ? converted.div(submitted) : new Decimal(1);
+    return {
+      ...raw,
+      submittedLines: converted.toString(),
+      featureLines: Decimal.max(0, convert(total).sub(converted)).toString(),
+      autoLines: quantity(raw.autoLines).mul(growth).toString(),
     };
   },
 };
