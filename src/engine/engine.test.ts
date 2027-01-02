@@ -21,9 +21,9 @@ describe('production', () => {
       expect(s.money.toNumber()).toBeCloseTo(i / 1000, 6);
     }
     expect(g.canBuy(s, 'typing')).toBe(false);
-    for (let i = 10; i < 50; i++) s = g.typeKey(s);
+    for (let i = 10; i < 80; i++) s = g.typeKey(s);
     expect(g.canBuy(s, 'typing')).toBe(true);
-    for (let i = 50; i < 2999; i++) s = g.typeKey(s);
+    for (let i = 80; i < 2999; i++) s = g.typeKey(s);
     expect(s.runTickets.toNumber()).toBe(0);
     s = g.typeKey(s);
     expect(s.runTickets.toNumber()).toBe(1);
@@ -61,11 +61,11 @@ describe('production', () => {
 describe('plugins', () => {
   it('costs ten times more at each level, after a first one that takes a moment', () => {
     const prices = [0, 1, 2, 3, 12].map((level) => g.pluginCost('typing', level).toNumber());
-    expect(prices).toEqual([0.05, 0.1, 1, 10, 1e10]);
+    expect(prices).toEqual([0.08, 0.1, 1, 10, 1e10]);
     const s = g.buy(make({ money: D(0.2) }), 'typing');
-    expect(s.money.toNumber()).toBeCloseTo(0.15);
+    expect(s.money.toNumber()).toBeCloseTo(0.12);
     expect(g.codePerKey(s).toNumber()).toBe(2);
-    expect(g.buy(make({ money: D(0.049) }), 'typing').plugins.typing).toBe(0);
+    expect(g.buy(make({ money: D(0.079) }), 'typing').plugins.typing).toBe(0);
   });
 
   it('unlocks a plugin only once the previous one reaches level 3', () => {

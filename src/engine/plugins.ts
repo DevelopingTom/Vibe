@@ -53,8 +53,8 @@ export const PLUGINS: readonly PluginDef[] = [
     description: '×2 lines per keystroke',
     icon: '⌨',
     baseCost: 0.01,
-    // Fifty keystrokes: time to understand the game before the first purchase.
-    firstCost: 0.05,
+    // Eighty keystrokes: time to understand the game before the first purchase.
+    firstCost: 0.08,
     // Fingers have a limit, automation does not: typing must matter less and less.
     maxLevel: 6,
     effect: { kind: 'keyMult', perLevel: 2 },
